@@ -18,7 +18,7 @@ export function freePlayScreen(ctx: GameContext): HTMLElement {
       const rec = ctx.save.records[ch.id]?.[ctx.save.settings.difficulty];
       return h('button', {
         class: `morceau-carte${unlocked ? '' : ' verrou'}`, 'data-nav': true, 'data-id': ch.id, disabled: !unlocked,
-        style: `background-image:url(${imageUrl(CAST[ch.boss].sprite)}), url(${imageUrl(ch.background)});background-size:auto 115%, cover;background-position:right -20px top, center;background-repeat:no-repeat`,
+        style: `background-image:url(${imageUrl(CAST[ch.boss].sprite)}), url(${imageUrl(ch.background)});background-size:auto 78%, cover;background-position:center top 14%, center;background-repeat:no-repeat`,
         onclick: () => { ctx.sfx('uiOk'); ctx.go.fight(ch.id, 'libre', ctx.save.settings.difficulty); },
       },
       rec ? h('div', { class: 'rang-mini' }, rec.bestRank) : null,

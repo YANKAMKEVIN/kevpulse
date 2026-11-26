@@ -34,7 +34,9 @@ for png in sorted(SRC.glob("*.png")):
     box, q = limits(png.stem)
     im.thumbnail(box, Image.LANCZOS)
     out = DST / f"{png.stem}.webp"
-    im.save(out, "WEBP", quality=q, method=6)
+    tmp = out.with_suffix(".tmp")
+    im.save(tmp, "WEBP", quality=q, method=6)
+    tmp.replace(out)  # écriture atomique : jamais de fichier à moitié écrit
     total += out.stat().st_size
     print(f"{png.stem:22s} {im.size[0]}x{im.size[1]}  {out.stat().st_size // 1024} Ko")
 print(f"Total : {total / 1024 / 1024:.1f} Mo")

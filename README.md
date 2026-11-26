@@ -73,6 +73,7 @@ npm run check      # types + lint + tests + build + e2e
 npm run music      # régénère les MP3 (nécessite ffmpeg)
 npx tsx tools/balance-report.ts   # rapport d'équilibrage par bots
 python3 tools/assets.py <png> public/assets/img   # convertit les illustrations en WebP
+node tools/captures.mjs http://localhost:4173/ captures   # captures de présentation (après npm run preview)
 ```
 
 Paramètres d'URL utiles : `?auto=1` (le bot joue), `?vitesse=8` (horloge accélérée, sans musique), `?muet=1`, `?instant=1`.

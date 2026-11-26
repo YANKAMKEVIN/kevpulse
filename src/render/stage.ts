@@ -87,6 +87,9 @@ function placeholder(g: CanvasRenderingContext2D, x: number, footY: number, h: n
   g.restore();
 }
 
+/** Largeur maximale d'un boss à l'écran (px logiques). */
+const BOSS_MAX_W = 600;
+
 function drawSprite(g: CanvasRenderingContext2D, assets: Assets, id: string, x: number, footY: number, h: number, flipX: boolean, flash: number, aura: string | null, auraK: number): boolean {
   const img = assets.scaledTo(id, h * 1.5);
   if (!img) return false;
@@ -128,8 +131,12 @@ export function drawFighters(g: CanvasRenderingContext2D, v: FightView, assets: 
 
   // ---- boss
   const koAge = v.koAt > 0 ? v.t - v.koAt : -1;
-  const bossH = v.boss.id === 'metronome' ? 500 : v.boss.id === 'bobine' ? 380 : 450;
-  let bx = 1060;
+  // Les poses très larges (Pizzicato en fente) sont bornées en largeur et recalées vers la droite.
+  const baseH = v.boss.id === 'metronome' ? 500 : v.boss.id === 'bobine' ? 380 : 450;
+  const src = assets.get(v.boss.sprite);
+  const aspect = src ? src.naturalWidth / src.naturalHeight : 0.8;
+  const bossH = Math.min(baseH, BOSS_MAX_W / aspect);
+  let bx = Math.min(1060, W - 14 - (bossH * aspect) / 2);
   let byFoot = 690 + bob * 0.5;
   const hitAge = v.t - v.bossHitAt;
   const recoil = hitAge >= 0 && hitAge < 0.25 ? (1 - hitAge / 0.25) * 26 : 0;

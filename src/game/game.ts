@@ -171,6 +171,17 @@ export class Game implements GameContext {
     const screen = h('section', { class: 'ecran chargement', 'data-ecran': 'demarrage' }, h('div', { class: 'fond-trame' }),
       h('div', { class: 'contenu', style: 'align-items:center;justify-content:center;gap:26px;text-align:center' }, logo(), h('div', { class: 'barre' }, bar), call));
     this.show(screen);
+    // Une touche pressée pendant le chargement compte : on enchaîne dès que tout est prêt.
+    let pressed = false;
+    let release: (() => void) | null = null;
+    const go = () => {
+      pressed = true;
+      release?.();
+    };
+    if (!this.params.auto) {
+      window.addEventListener('pointerdown', go);
+      window.addEventListener('keydown', go);
+    }
     await Promise.all([
       document.fonts?.ready ?? Promise.resolve(),
       this.assets.loadAll(IMAGE_IDS, (k) => (bar.style.width = `${Math.round(k * 100)}%`)),
@@ -180,15 +191,9 @@ export class Game implements GameContext {
       return;
     }
     call.textContent = this.isTouch ? 'Touchez pour commencer' : 'Appuyez sur une touche';
-    await new Promise<void>((resolve) => {
-      const go = () => {
-        window.removeEventListener('pointerdown', go);
-        window.removeEventListener('keydown', go);
-        resolve();
-      };
-      window.addEventListener('pointerdown', go);
-      window.addEventListener('keydown', go);
-    });
+    if (!pressed) await new Promise<void>((resolve) => (release = resolve));
+    window.removeEventListener('pointerdown', go);
+    window.removeEventListener('keydown', go);
     if (!this.params.muet) {
       this.audio.unlock();
       const t0 = arrange(songById('club')).tempo.time(0);

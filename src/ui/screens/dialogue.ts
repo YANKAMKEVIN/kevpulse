@@ -16,7 +16,7 @@ export function dialogueScreen(ctx: GameContext, lines: Line[], onDone: () => vo
   const nom = h('div', { class: 'nom' });
   const texte = h('div', { class: 'texte', 'aria-live': 'polite' });
   const suite = h('div', { class: 'suite' });
-  const boite = h('div', { class: 'boite' }, nom, texte, suite);
+  const boite = h('div', { class: 'boite' }, texte, suite);
   let i = -1;
   let typing = false;
   let finish: () => void = () => undefined;
@@ -54,7 +54,7 @@ export function dialogueScreen(ctx: GameContext, lines: Line[], onDone: () => vo
   const el = h('section', { class: 'ecran dialogue', 'data-ecran': 'dialogue', onclick: () => next() },
     background ? h('div', { class: 'fond-image', style: `background-image:url(${imageUrl(background)})` }) : h('div', { class: 'fond-trame' }),
     pl, pr, passer,
-    h('div', { class: 'boite-wrap' }, boite));
+    h('div', { class: 'boite-wrap' }, nom, boite));
   queueMicrotask(next);
   return el;
 }
