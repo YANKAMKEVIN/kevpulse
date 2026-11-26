@@ -1,0 +1,11 @@
+{
+  "name": "KEVPULSE",
+  "short_name": "KEVPULSE",
+  "description": "Jeu de combat rythmique : chaque coup tombe sur le temps.",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#141032",
+  "theme_color": "#141032",
+  "icons": [{ "src": "icone.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
