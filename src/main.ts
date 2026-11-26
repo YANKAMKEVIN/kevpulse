@@ -12,3 +12,7 @@ const ui = document.getElementById('ui') as HTMLElement;
 const game = new Game(canvas, ui, parseParams(location.search));
 (window as unknown as { __kevpulse: () => Record<string, unknown> }).__kevpulse = () => game.debug();
 void game.boot();
+
+if ('serviceWorker' in navigator && import.meta.env.PROD && !location.search.includes('auto=1')) {
+  window.addEventListener('load', () => void navigator.serviceWorker.register('sw.js').catch(() => undefined));
+}

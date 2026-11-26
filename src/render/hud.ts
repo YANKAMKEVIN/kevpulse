@@ -198,14 +198,15 @@ export function drawHint(g: CanvasRenderingContext2D, v: FightView): void {
   const w = g.measureText(v.hint).width + 48;
   const x = W / 2 - w / 2;
   g.fillStyle = 'rgba(255,201,74,0.95)';
+  const y = 650;
   g.beginPath();
-  g.moveTo(x + 12, 196); g.lineTo(x + w, 196); g.lineTo(x + w - 12, 236); g.lineTo(x, 236);
+  g.moveTo(x + 12, y); g.lineTo(x + w, y); g.lineTo(x + w - 12, y + 40); g.lineTo(x, y + 40);
   g.closePath();
   g.fill();
   g.fillStyle = PALETTE.ink;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText(v.hint, W / 2, 217);
+  g.fillText(v.hint, W / 2, y + 21);
   g.restore();
 }
 
