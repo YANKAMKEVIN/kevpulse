@@ -319,6 +319,13 @@ export class FightScene {
 
   /** État exposé aux tests de bout en bout. */
   debugState(): Record<string, unknown> {
-    return { t: this.clock?.now() ?? 0, boss: this.fight.bossHp, joueur: this.fight.playerHp, combo: this.fight.combo, statut: this.fight.status, notes: this.fight.notes.length };
+    const t = this.clock?.now() ?? 0;
+    const next = this.fight.notes.find((s) => s.result === null && s.note.time > t + 0.05);
+    const st = this.fight.stats();
+    return {
+      t, boss: this.fight.bossHp, joueur: this.fight.playerHp, combo: this.fight.combo, statut: this.fight.status, notes: this.fight.notes.length,
+      pause: this.paused, touchees: st.parfait + st.super + st.bien, ratees: st.rate,
+      prochaine: next ? { t: next.note.time, couloir: next.note.lane, type: next.note.kind } : null,
+    };
   }
 }
