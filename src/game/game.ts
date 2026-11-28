@@ -54,7 +54,17 @@ export class Game implements GameContext {
     document.documentElement.classList.toggle('reduit', this.data.settings.reducedMotion);
     this.go = this.makeRouter();
     this.input.on('nav', ({ dir }) => this.navigate(dir));
+    document.addEventListener('visibilitychange', this.onVisibility);
   }
+
+  /**
+   * Onglet caché : toute la musique s'arrête (menus compris) ; le combat se met lui-même en pause.
+   * Au retour, la musique des menus reprend, mais un combat en pause attend « Reprendre ».
+   */
+  private readonly onVisibility = (): void => {
+    if (document.hidden) this.audio.suspend();
+    else if (!this.scene?.paused) this.audio.resume();
+  };
 
   get save(): SaveData {
     return this.data;

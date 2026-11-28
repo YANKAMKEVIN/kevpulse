@@ -275,6 +275,11 @@ export class FightScene {
     }, wait);
   }
 
+  /** Combat en pause (menu ouvert ou onglet caché). */
+  get paused(): boolean {
+    return this.clock?.paused ?? false;
+  }
+
   pause(): void {
     if (!this.clock || this.clock.paused || this.ended) return;
     this.clock.pause();
