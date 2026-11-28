@@ -73,7 +73,11 @@ export class Game implements GameContext {
     if (!other) return;
     this.data = mergeSaves(this.data, other);
     this.applySettings();
-    if (!this.scene && this.current?.dataset.ecran === 'carte') this.show(mapScreen(this));
+    // les écrans qui affichent la progression sont redessinés
+    const ecran = this.current?.dataset.ecran;
+    if (this.scene) return;
+    if (ecran === 'carte') this.show(mapScreen(this));
+    else if (ecran === 'libre') this.show(freePlayScreen(this));
   };
 
   /**
