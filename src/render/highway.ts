@@ -1,5 +1,6 @@
 import type { ChartNote, Lane } from '../chart/types';
-import { PALETTE, FONT_DISPLAY, FONT_UI } from './palette';
+import { rgba } from './rgba';
+import { PALETTE, FONTS } from './palette';
 import type { FightView } from './view';
 import { KEY_LABELS } from '../input/input';
 
@@ -151,7 +152,7 @@ export function drawHighway(g: CanvasRenderingContext2D, v: FightView, sprites: 
     if (s.note.time - t > 0.55) break;
     if (s.note.kind !== 'guard' || s.result !== null) continue;
     const k = 1 - (s.note.time - t) / 0.55;
-    g.fillStyle = `rgba(255,61,139,${0.12 * k})`;
+    g.fillStyle = rgba(255, 61, 139, 0.12 * k);
     const l = s.note.lane;
     g.beginPath();
     g.moveTo(laneX(l - 0.5, top.s), top.y);
@@ -170,7 +171,7 @@ export function drawHighway(g: CanvasRenderingContext2D, v: FightView, sprites: 
     if (p < 0 || p > 1) continue;
     const { y, s } = project(p);
     const half = 2 * HW.laneW * s;
-    g.strokeStyle = b % 4 === 0 ? `rgba(255,201,74,${0.35 * p})` : `rgba(255,255,255,${0.1 * p})`;
+    g.strokeStyle = b % 4 === 0 ? rgba(255, 201, 74, 0.35 * p) : rgba(255, 255, 255, 0.1 * p);
     g.lineWidth = b % 4 === 0 ? 2 : 1;
     g.beginPath(); g.moveTo(HW.cx - half, y); g.lineTo(HW.cx + half, y); g.stroke();
   }
@@ -200,7 +201,7 @@ function drawReceptors(g: CanvasRenderingContext2D, v: FightView): void {
   const pulse = Math.pow(1 - (beat - Math.floor(beat)), 3);
   g.save();
   // ligne de frappe
-  g.strokeStyle = `rgba(255,247,236,${0.55 + 0.35 * pulse})`;
+  g.strokeStyle = rgba(255, 247, 236, 0.55 + 0.35 * pulse);
   g.lineWidth = 3;
   g.beginPath();
   g.moveTo(HW.cx - 2 * HW.laneW, HW.hit);
@@ -233,7 +234,7 @@ function drawReceptors(g: CanvasRenderingContext2D, v: FightView): void {
       g.globalCompositeOperation = 'source-over';
     }
     if (v.showKeys && !v.touch) {
-      g.font = `600 20px ${FONT_UI}`;
+      g.font = FONTS.U_600_20;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.fillStyle = held ? PALETTE.ink : 'rgba(255,247,236,0.8)';
@@ -319,7 +320,7 @@ export function drawJudgePopup(g: CanvasRenderingContext2D, v: FightView): void 
   g.translate(HW.cx, HW.hit - 110 - age * 30);
   g.scale(scale, scale);
   g.globalAlpha = age > 0.35 ? 1 - (age - 0.35) / 0.15 : 1;
-  g.font = `italic 46px ${FONT_DISPLAY}`;
+  g.font = FONTS.D_italic_46;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.lineWidth = 8;
@@ -328,7 +329,7 @@ export function drawJudgePopup(g: CanvasRenderingContext2D, v: FightView): void 
   g.fillStyle = p.color;
   g.fillText(p.text, 0, 0);
   if (p.sub) {
-    g.font = `700 18px ${FONT_UI}`;
+    g.font = FONTS.U_700_18;
     g.lineWidth = 5;
     g.strokeText(p.sub, 0, 34);
     g.fillStyle = PALETTE.white;

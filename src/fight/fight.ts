@@ -99,7 +99,8 @@ export class Fight extends Emitter<FightEvents> {
         this.cursor++;
       } else break;
     }
-    for (const [lane, s] of this.holds) {
+    // garde : pas d'itérateur alloué à chaque image quand aucune tenue n'est en cours
+    if (this.holds.size > 0) for (const [lane, s] of this.holds) {
       if (s.note.end !== undefined && t >= s.note.end) {
         this.holds.delete(lane);
         this.finishHold(s, s.note.end - s.note.time, t);

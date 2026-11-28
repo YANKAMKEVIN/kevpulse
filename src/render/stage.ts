@@ -1,6 +1,12 @@
 import type { Assets } from './assets';
-import { PALETTE, FONT_DISPLAY } from './palette';
+import { rgba } from './rgba';
+import { PALETTE, FONTS } from './palette';
 import { W, H, type FightView, type HeroPose } from './view';
+
+type Rgb = readonly [number, number, number];
+const BEAM_GOLD: Rgb = [255, 201, 74];
+const BEAM_MAGENTA: Rgb = [255, 61, 139];
+const BEAM_TURQUOISE: Rgb = [42, 245, 210];
 
 const HERO_SPRITES: Record<HeroPose, string> = {
   garde: 'kaia_garde', frappe: 'kaia_frappe', parade: 'kaia_parade', touchee: 'kaia_touchee', victoire: 'kaia_victoire',
@@ -38,10 +44,10 @@ export function drawBackdrop(g: CanvasRenderingContext2D, v: FightView, assets: 
   for (let i = 0; i < 4; i++) {
     const sway = v.reducedMotion ? 0 : Math.sin(v.t * 0.7 + i * 1.7) * 160;
     const x0 = 160 + i * 320;
-    const color = fever ? (i % 2 ? 'rgba(255,201,74,' : 'rgba(255,61,139,') : i % 2 ? 'rgba(42,245,210,' : 'rgba(255,61,139,';
+    const c = fever ? (i % 2 ? BEAM_GOLD : BEAM_MAGENTA) : i % 2 ? BEAM_TURQUOISE : BEAM_MAGENTA;
     const grad = g.createLinearGradient(x0, 0, x0 + sway, H);
-    grad.addColorStop(0, `${color}${0.16 + pulse * 0.1})`);
-    grad.addColorStop(1, `${color}0)`);
+    grad.addColorStop(0, rgba(c[0], c[1], c[2], 0.16 + pulse * 0.1));
+    grad.addColorStop(1, rgba(c[0], c[1], c[2], 0));
     g.fillStyle = grad;
     g.beginPath();
     g.moveTo(x0 - 10, -10);
@@ -55,7 +61,7 @@ export function drawBackdrop(g: CanvasRenderingContext2D, v: FightView, assets: 
     const k = 0.18 + pulse * 0.12;
     const fg = g.createRadialGradient(W / 2, H / 2, 100, W / 2, H / 2, W * 0.7);
     fg.addColorStop(0, 'rgba(255,201,74,0)');
-    fg.addColorStop(1, `rgba(255,61,139,${k})`);
+    fg.addColorStop(1, rgba(255, 61, 139, k));
     g.fillStyle = fg;
     g.fillRect(0, 0, W, H);
   }
@@ -80,7 +86,7 @@ function placeholder(g: CanvasRenderingContext2D, x: number, footY: number, h: n
   g.closePath();
   g.fill();
   g.stroke();
-  g.font = `28px ${FONT_DISPLAY}`;
+  g.font = FONTS.D_28;
   g.textAlign = 'center';
   g.fillStyle = color;
   g.fillText(label, x, footY - h * 0.35);
@@ -174,7 +180,7 @@ export function drawFighters(g: CanvasRenderingContext2D, v: FightView, assets: 
   const hy = 690 + (pose === 'garde' ? bob : 0);
   const heroFlash = v.t - v.playerHitAt < 0.15 ? 1 - (v.t - v.playerHitAt) / 0.15 : 0;
   const fever = fight.feverActiveAt(v.t);
-  if (!drawSprite(g, assets, `kaia_${pose}`, hx, hy, 420, false, heroFlash, fever ? 'rgba(255,201,74,0.8)' : null, fever ? 0.55 + 0.2 * Math.pow(1 - frac, 2) : 0)) {
+  if (!drawSprite(g, assets, HERO_SPRITES[pose], hx, hy, 420, false, heroFlash, fever ? 'rgba(255,201,74,0.8)' : null, fever ? 0.55 + 0.2 * Math.pow(1 - frac, 2) : 0)) {
     if (!drawSprite(g, assets, HERO_SPRITES.garde, hx, hy, 420, false, heroFlash, null, 0)) placeholder(g, hx, hy, 420, PALETTE.turquoise, 'Kaïa');
   }
 
@@ -184,7 +190,7 @@ export function drawFighters(g: CanvasRenderingContext2D, v: FightView, assets: 
     const k = 1 - pAge / 0.25;
     g.save();
     g.globalCompositeOperation = 'lighter';
-    g.strokeStyle = `rgba(42,245,210,${k})`;
+    g.strokeStyle = rgba(42, 245, 210, k);
     g.lineWidth = 10 * k;
     g.beginPath();
     g.arc(hx + 60, hy - 230, 120 + 40 * (1 - k), -0.9, 0.9);
@@ -201,7 +207,7 @@ export function drawVignette(g: CanvasRenderingContext2D, v: FightView): void {
   if (k <= 0) return;
   const grad = g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.72);
   grad.addColorStop(0, 'rgba(255,40,60,0)');
-  grad.addColorStop(1, `rgba(255,40,60,${k})`);
+  grad.addColorStop(1, rgba(255, 40, 60, k));
   g.fillStyle = grad;
   g.fillRect(0, 0, W, H);
 }
