@@ -1,7 +1,8 @@
 import { AudioEngine } from '../audio/engine';
 import { Assets, IMAGE_IDS } from '../render/assets';
 import { Input } from '../input/input';
-import { SaveStore, MemoryStore, type KeyValueStore } from '../save/storage';
+import { SaveStore, MemoryStore, SAVE_KEY, type KeyValueStore } from '../save/storage';
+import { mergeSaves } from '../save/merge';
 import type { SaveData } from '../save/schema';
 import { CHAPTERS as CHAPTER_IDS } from '../story/progress';
 import { PROLOGUE, chapterById, type Line } from '../story/chapters';
@@ -47,21 +48,59 @@ export class Game implements GameContext {
   constructor(readonly canvas: HTMLCanvasElement, readonly ui: HTMLElement, readonly params: Params) {
     this.store = new SaveStore(browserStore(), CHAPTER_IDS);
     this.data = this.store.load();
-    if (this.store.lastSource === 'secours') queueMicrotask(() => toast('Sauvegarde restaurée depuis la copie de secours'));
     this.isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
-    this.audio.musicVolume = this.data.settings.musicVolume;
-    this.audio.sfxVolume = this.data.settings.sfxVolume;
-    document.documentElement.classList.toggle('reduit', this.data.settings.reducedMotion);
+    this.applySettings();
     this.go = this.makeRouter();
     this.input.on('nav', ({ dir }) => this.navigate(dir));
+    document.addEventListener('visibilitychange', this.onVisibility);
+    window.addEventListener('storage', this.onStorage);
   }
+
+  private applySettings(): void {
+    this.audio.musicVolume = this.data.settings.musicVolume;
+    this.audio.sfxVolume = this.data.settings.sfxVolume;
+    this.audio.applyVolumes();
+    document.documentElement.classList.toggle('reduit', this.data.settings.reducedMotion);
+  }
+
+  /**
+   * Un autre onglet du jeu vient d'enregistrer : on fusionne sa sauvegarde avec la nôtre (aucune
+   * progression perdue, d'un côté comme de l'autre) sans réécrire tout de suite, pour éviter le ping-pong.
+   */
+  private readonly onStorage = (e: StorageEvent): void => {
+    if (e.key !== SAVE_KEY || !e.newValue) return;
+    const other = this.store.peek();
+    if (!other) return;
+    this.data = mergeSaves(this.data, other);
+    this.applySettings();
+    // les écrans qui affichent la progression sont redessinés
+    const ecran = this.current?.dataset.ecran;
+    if (this.scene) return;
+    if (ecran === 'carte') this.show(mapScreen(this));
+    else if (ecran === 'libre') this.show(freePlayScreen(this));
+  };
+
+  /**
+   * Onglet caché : toute la musique s'arrête (menus compris) ; le combat se met lui-même en pause.
+   * Au retour, la musique des menus reprend, mais un combat en pause attend « Reprendre ».
+   */
+  private readonly onVisibility = (): void => {
+    if (document.hidden) this.audio.suspend();
+    else if (!this.scene?.paused) this.audio.resume();
+  };
 
   get save(): SaveData {
     return this.data;
   }
 
+  /**
+   * Modifie et enregistre la sauvegarde. On repart de la version sur disque fusionnée avec la nôtre :
+   * un second onglet ouvert ne peut donc pas écraser une progression faite dans le premier.
+   */
   update(mutator: (s: SaveData) => SaveData): void {
-    this.data = mutator(this.data);
+    const disk = this.store.peek();
+    const base = disk ? mergeSaves(this.data, disk) : this.data;
+    this.data = { ...mutator(base), updatedAt: Date.now() };
     if (!this.store.save(this.data)) toast('Impossible d\'enregistrer la partie sur cet appareil');
   }
 
@@ -188,6 +227,7 @@ export class Game implements GameContext {
     ]);
     if (this.params.auto) {
       this.go.title();
+      this.notifyRestoredSave();
       return;
     }
     call.textContent = this.isTouch ? 'Touchez pour commencer' : 'Appuyez sur une touche';
@@ -202,6 +242,15 @@ export class Game implements GameContext {
       }).catch(() => undefined);
     }
     this.go.title();
+    this.notifyRestoredSave();
+  }
+
+  /**
+   * Prévient le joueur quand la sauvegarde vient de la copie de secours. Affiché à l'arrivée sur
+   * l'écran titre (et non pendant le chargement, où le message disparaissait avant d'être vu).
+   */
+  private notifyRestoredSave(): void {
+    if (this.store.lastSource === 'secours') toast('Sauvegarde restaurée depuis la copie de secours');
   }
 
   /** Accès de test (Playwright) en lecture seule. */

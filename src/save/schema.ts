@@ -1,7 +1,7 @@
 import type { Difficulty } from '../chart/types';
 import type { Rank } from '../fight/judge';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export interface SongRecord {
   bestScore: number;
@@ -29,6 +29,8 @@ export interface SaveData {
   version: typeof SAVE_VERSION;
   createdAt: number;
   updatedAt: number;
+  /** Moment du dernier « Effacer la progression » (0 : jamais). Sert à la synchronisation entre onglets. */
+  resetAt: number;
   /** Chapitres terminés (ids de chanson). */
   cleared: string[];
   seenIntro: boolean;
@@ -54,6 +56,7 @@ export function defaultSave(now = Date.now()): SaveData {
     version: SAVE_VERSION,
     createdAt: now,
     updatedAt: now,
+    resetAt: 0,
     cleared: [],
     seenIntro: false,
     seenEnding: false,
@@ -109,6 +112,7 @@ export function sanitize(raw: unknown, knownSongs: readonly string[]): SaveData 
     version: SAVE_VERSION,
     createdAt: num(raw.createdAt, 0, 1e15, base.createdAt),
     updatedAt: num(raw.updatedAt, 0, 1e15, base.updatedAt),
+    resetAt: num(raw.resetAt, 0, 1e15, 0),
     cleared,
     seenIntro: bool(raw.seenIntro, false),
     seenEnding: bool(raw.seenEnding, false),

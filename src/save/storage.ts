@@ -9,6 +9,8 @@ export interface KeyValueStore {
 
 export const SAVE_KEY = 'kevpulse.save';
 export const BACKUP_KEY = 'kevpulse.save.bak';
+/** Copie intacte d'une sauvegarde illisible (corrompue ou venue d'une version plus récente), jamais écrasée par le jeu. */
+export const QUARANTINE_KEY = 'kevpulse.save.quarantaine';
 
 /** Somme de contrôle FNV-1a du contenu sérialisé, pour détecter une corruption. */
 export function checksum(text: string): string {
@@ -67,10 +69,29 @@ export class SaveStore {
   load(): SaveData {
     const main = this.read(SAVE_KEY);
     if (main) { this.lastSource = 'principale'; return main; }
+    this.quarantine();
     const backup = this.read(BACKUP_KEY);
     if (backup) { this.lastSource = 'secours'; return backup; }
     this.lastSource = 'neuve';
     return defaultSave();
+  }
+
+  /** Relit la sauvegarde principale, sans toucher à la copie de secours (synchronisation entre onglets). */
+  peek(): SaveData | null {
+    return this.read(SAVE_KEY);
+  }
+
+  /**
+   * La prochaine écriture remplacera la sauvegarde principale illisible : on la met d'abord de côté
+   * (une sauvegarde d'une version plus récente du jeu ne doit jamais être perdue).
+   */
+  private quarantine(): void {
+    try {
+      const text = this.store.getItem(SAVE_KEY);
+      if (text && this.store.getItem(QUARANTINE_KEY) !== text) this.store.setItem(QUARANTINE_KEY, text);
+    } catch {
+      /* stockage indisponible ou plein : rien de plus à faire */
+    }
   }
 
   /** Écrit la sauvegarde ; la précédente version valide devient la copie de secours. */
@@ -92,6 +113,7 @@ export class SaveStore {
     try {
       this.store.removeItem(SAVE_KEY);
       this.store.removeItem(BACKUP_KEY);
+      this.store.removeItem(QUARANTINE_KEY);
     } catch {
       /* stockage indisponible : rien à effacer */
     }

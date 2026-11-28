@@ -2,6 +2,7 @@ import type { GameContext } from '../../game/context';
 import { h, button, svg, ICONS, toast } from '../dom';
 import type { Settings } from '../../save/schema';
 import { difficultyPicker } from './map';
+import { CALIBRATION, offsetFromTaps, tapError } from '../../audio/calibration';
 
 function slider(label: string, value: number, min: number, max: number, step: number, fmt: (v: number) => string, onInput: (v: number) => void): HTMLElement {
   const out = h('output', {}, fmt(value));
@@ -32,7 +33,7 @@ export function settingsScreen(ctx: GameContext, back: () => void): HTMLElement 
   const pct = (v: number) => `${Math.round(v * 100)} %`;
   const reset = () => {
     if (!window.confirm('Effacer toute la progression ? Cette action est définitive.')) return;
-    ctx.update(() => ({ ...ctx.save, cleared: [], records: {}, seenIntro: false, seenEnding: false, playSeconds: 0 }));
+    ctx.update((s) => ({ ...s, resetAt: Date.now(), cleared: [], records: {}, seenIntro: false, seenEnding: false, playSeconds: 0 }));
     toast('Progression effacée');
   };
   const goBack = () => { ctx.sfx('uiBack'); back(); };
@@ -62,38 +63,42 @@ export function settingsScreen(ctx: GameContext, back: () => void): HTMLElement 
 
 /** Calibration : 8 frappes sur un métronome, on mesure le retard moyen. */
 export function calibrationScreen(ctx: GameContext, back: () => void): HTMLElement {
-  const bpm = 100;
-  const beat = 60 / bpm;
+  const beat = 60 / CALIBRATION.bpm;
   const cible = h('button', { class: 'cible', 'aria-label': 'Frappe ici en rythme', 'data-nav': true }, '•');
   const mesure = h('div', { class: 'mesure' }, '— ms');
-  const info = h('p', {}, 'Écoute les clics et frappe la cible (ou n\'importe quelle touche) pile sur chaque temps. 8 frappes suffisent.');
-  const taps: number[] = [];
+  const info = h('p', {}, `Écoute les clics et frappe la cible (ou n'importe quelle touche) pile sur chaque temps. ${CALIBRATION.tapsNeeded} frappes suffisent.`);
+  const errors: number[] = [];
   let start = 0;
   let timer = 0;
+  let done = false;
   const audio = ctx.audio;
+  const fmt = (ms: number) => `${ms > 0 ? '+' : ''}${ms} ms`;
   const begin = () => {
+    errors.length = 0;
+    done = false;
     if (!audio.available) { info.textContent = 'Le son est indisponible sur cet appareil.'; return; }
     // un clic planifié au temps de contexte c est entendu quand heardTime() vaut c
     start = (audio.ctx?.currentTime ?? 0) + 0.6;
-    for (let i = 0; i < 16; i++) audio.scheduleClick(start + i * beat, i % 4 === 0);
+    for (let i = 0; i < CALIBRATION.clicks; i++) audio.scheduleClick(start + i * beat, i % 4 === 0);
     timer = window.setInterval(() => {
       const ph = ((audio.heardTime() - start) / beat) % 1;
       cible.classList.toggle('bat', ph >= 0 && ph < 0.15);
     }, 16);
   };
   const tap = (perf: number) => {
-    if (!start) return;
+    // une fois la mesure enregistrée, les frappes suivantes ne modifient plus le réglage
+    if (!start || done) return;
     const heard = audio.heardTime() - (performance.now() - perf) / 1000;
-    const k = Math.round((heard - start) / beat);
-    if (k < 0 || k > 15) return;
-    taps.push(heard - (start + k * beat));
-    const avg = taps.reduce((a, b) => a + b, 0) / taps.length;
-    const ms = Math.round(avg * 1000);
-    mesure.textContent = `${ms > 0 ? '+' : ''}${ms} ms`;
-    if (taps.length >= 8) {
+    const err = tapError(heard, start, beat);
+    if (err === null) return;
+    errors.push(err);
+    const ms = offsetFromTaps(errors) ?? 0;
+    mesure.textContent = fmt(ms);
+    if (errors.length >= CALIBRATION.tapsNeeded) {
+      done = true;
       window.clearInterval(timer);
-      ctx.update((s) => ({ ...s, settings: { ...s.settings, offsetMs: Math.max(-300, Math.min(300, ms)) } }));
-      info.textContent = `Calibration enregistrée : ${ms > 0 ? '+' : ''}${ms} ms.`;
+      ctx.update((s) => ({ ...s, settings: { ...s.settings, offsetMs: ms } }));
+      info.textContent = `Calibration enregistrée : ${fmt(ms)}.`;
       toast('Calibration enregistrée');
     }
   };
@@ -105,5 +110,5 @@ export function calibrationScreen(ctx: GameContext, back: () => void): HTMLEleme
   return h('section', { class: 'ecran calibration', 'data-ecran': 'calibration' },
     h('div', { class: 'fond-trame' }),
     h('div', { class: 'contenu' }, h('h2', { class: 'logo', style: 'font-size:56px' }, 'Calibration'), info, cible, mesure,
-      h('div', { style: 'display:flex;gap:12px' }, button('Recommencer', () => { taps.length = 0; window.clearInterval(timer); begin(); }, { small: true }), button('Terminé', leave, { primary: true, small: true, id: 'termine' }))));
+      h('div', { style: 'display:flex;gap:12px' }, button('Recommencer', () => { window.clearInterval(timer); begin(); }, { small: true }), button('Terminé', leave, { primary: true, small: true, id: 'termine' }))));
 }

@@ -1,6 +1,7 @@
 import type { SongClock } from './clock';
 import { buildSfx, type SfxId } from './sfx';
 import { detectOnset, onsetCorrection } from './onset';
+import { AudioSongClock, heardTime } from './songClock';
 
 /**
  * Moteur audio Web Audio : musique décodée, bruitages synthétisés, horloge précise.
@@ -178,40 +179,9 @@ export class AudioEngine {
 
   /** Temps de contexte actuellement entendu (compense la latence de sortie). */
   heardTime(): number {
-    return heardTime(this.ctx as AudioContext);
+    return this.ctx ? heardTime(this.ctx, performance.now()) : 0;
   }
 
   suspend(): void { void this.ctx?.suspend(); }
   resume(): void { void this.ctx?.resume(); }
-}
-
-function heardTime(ctx: AudioContext): number {
-  const ts = typeof ctx.getOutputTimestamp === 'function' ? ctx.getOutputTimestamp() : null;
-  if (ts && ts.contextTime !== undefined && ts.performanceTime !== undefined && ts.contextTime > 0) {
-    return ts.contextTime + (performance.now() - ts.performanceTime) / 1000;
-  }
-  return ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0);
-}
-
-class AudioSongClock implements SongClock {
-  private pausedAt: number | null = null;
-  constructor(private readonly ctx: AudioContext, private readonly startCtx: number, private readonly songAtStart: number, private readonly offset: number) {}
-  get paused(): boolean { return this.pausedAt !== null; }
-  now(): number {
-    if (this.pausedAt !== null) return this.pausedAt;
-    return heardTime(this.ctx) - this.startCtx + this.songAtStart - this.offset;
-  }
-  fromPerf(perfMs: number): number {
-    return this.now() - (performance.now() - perfMs) / 1000;
-  }
-  pause(): void {
-    if (this.pausedAt !== null) return;
-    this.pausedAt = this.now();
-    void this.ctx.suspend();
-  }
-  resume(): void {
-    if (this.pausedAt === null) return;
-    this.pausedAt = null;
-    void this.ctx.resume();
-  }
 }

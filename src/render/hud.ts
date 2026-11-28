@@ -1,5 +1,5 @@
 import type { Assets } from './assets';
-import { PALETTE, FONT_DISPLAY, FONT_UI } from './palette';
+import { PALETTE, FONTS } from './palette';
 import { BALANCE } from '../fight/balance';
 import { HW } from './highway';
 import { W, type FightView } from './view';
@@ -73,7 +73,7 @@ export function drawHud(g: CanvasRenderingContext2D, v: FightView, assets: Asset
   // Kaïa (gauche)
   portrait(g, assets, v.hero.portrait, 62, 58, 40, PALETTE.turquoise, false);
   healthBar(g, 118, 34, 380, pk, mem.playerTrail, f.playerHp < 30 ? PALETTE.danger : PALETTE.turquoise, false);
-  g.font = `22px ${FONT_DISPLAY}`;
+  g.font = FONTS.D_22;
   g.textBaseline = 'top';
   g.textAlign = 'left';
   g.fillStyle = PALETTE.white;
@@ -84,13 +84,13 @@ export function drawHud(g: CanvasRenderingContext2D, v: FightView, assets: Asset
   healthBar(g, W - 118 - 380, 34, 380, bk, mem.bossTrail, f.phase === 3 ? PALETTE.danger : PALETTE.magenta, true);
   g.textAlign = 'right';
   g.fillText(v.boss.name.toUpperCase(), W - 112, 66);
-  g.font = `600 16px ${FONT_UI}`;
+  g.font = FONTS.U_600_16;
   g.fillStyle = 'rgba(255,247,236,0.7)';
   g.fillText(v.boss.title, W - 112, 92);
 
   // score
   g.textAlign = 'center';
-  g.font = `28px ${FONT_DISPLAY}`;
+  g.font = FONTS.D_28;
   g.fillStyle = PALETTE.white;
   g.fillText(Math.round(mem.shownScore).toLocaleString('fr-FR'), W / 2, 22);
 
@@ -101,7 +101,7 @@ export function drawHud(g: CanvasRenderingContext2D, v: FightView, assets: Asset
     g.save();
     g.translate(W / 2, 92);
     g.scale(1 + pop, 1 + pop);
-    g.font = `italic 54px ${FONT_DISPLAY}`;
+    g.font = FONTS.D_italic_54;
     g.lineWidth = 8;
     g.strokeStyle = PALETTE.ink;
     g.strokeText(String(f.combo), 0, 0);
@@ -110,7 +110,7 @@ export function drawHud(g: CanvasRenderingContext2D, v: FightView, assets: Asset
     cg.addColorStop(1, f.combo >= 50 ? PALETTE.gold : PALETTE.turquoise);
     g.fillStyle = cg;
     g.fillText(String(f.combo), 0, 0);
-    g.font = `700 15px ${FONT_UI}`;
+    g.font = FONTS.U_700_15;
     g.fillStyle = PALETTE.white;
     g.fillText('COMBO', 0, 58);
     g.restore();
@@ -141,7 +141,7 @@ function drawFeverGauge(g: CanvasRenderingContext2D, v: FightView): void {
   g.strokeRect(x - 9, y0, 18, y1 - y0);
   g.save();
   g.translate(x, y0 - 14);
-  g.font = `700 14px ${FONT_UI}`;
+  g.font = FONTS.U_700_14;
   g.textAlign = 'center';
   g.fillStyle = PALETTE.white;
   g.fillText('FIÈVRE', 0, 0);
@@ -150,7 +150,7 @@ function drawFeverGauge(g: CanvasRenderingContext2D, v: FightView): void {
     const blink = 0.6 + 0.4 * Math.sin(v.t * 10);
     g.save();
     g.globalAlpha = blink;
-    g.font = `italic 24px ${FONT_DISPLAY}`;
+    g.font = FONTS.D_italic_24;
     g.textAlign = 'center';
     g.lineWidth = 6;
     g.strokeStyle = PALETTE.ink;
@@ -178,13 +178,13 @@ export function drawBanner(g: CanvasRenderingContext2D, v: FightView): void {
   g.fillStyle = b.color;
   g.fillRect(-W, -54, W * 2, 6);
   g.fillRect(-W, 48, W * 2, 6);
-  g.font = `italic 72px ${FONT_DISPLAY}`;
+  g.font = FONTS.D_italic_72;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillStyle = b.color;
   g.fillText(b.text, 0, b.sub ? -10 : 2);
   if (b.sub) {
-    g.font = `700 20px ${FONT_UI}`;
+    g.font = FONTS.U_700_20;
     g.fillStyle = PALETTE.white;
     g.fillText(b.sub, 0, 34);
   }
@@ -194,7 +194,7 @@ export function drawBanner(g: CanvasRenderingContext2D, v: FightView): void {
 export function drawHint(g: CanvasRenderingContext2D, v: FightView): void {
   if (!v.hint) return;
   g.save();
-  g.font = `700 22px ${FONT_UI}`;
+  g.font = FONTS.U_700_22;
   const w = g.measureText(v.hint).width + 48;
   const x = W / 2 - w / 2;
   g.fillStyle = 'rgba(255,201,74,0.95)';
@@ -223,7 +223,7 @@ export function drawCountdown(g: CanvasRenderingContext2D, v: FightView, firstBe
   const s = 1.3 - 0.3 * Math.min(1, local * 3);
   g.scale(s, s);
   g.globalAlpha = Math.min(1, (1 - local) * 2.5);
-  g.font = `italic 110px ${FONT_DISPLAY}`;
+  g.font = FONTS.D_italic_110;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.lineWidth = 12;

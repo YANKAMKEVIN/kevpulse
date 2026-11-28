@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { collectErrors, state, waitScreen } from './helpers';
+import { collectErrors, setHidden, state, waitScreen } from './helpers';
 
 test('sur téléphone : zones tactiles, bouton pause et combat jouable au doigt', async ({ page }) => {
   const errors = collectErrors(page);
@@ -16,6 +16,38 @@ test('sur téléphone : zones tactiles, bouton pause et combat jouable au doigt'
   const s = await state(page);
   expect(s.combat?.statut).toBe('running');
   await page.tap('.combat-ui .pause');
+  await expect(page.locator('[data-ecran="pause"]')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('sur téléphone : des tapes en rythme touchent les notes', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/?muet=1&instant=1');
+  await page.tap('body');
+  await waitScreen(page, 'titre');
+  await page.tap('#libre');
+  await page.tap('.morceau-carte[data-id="boutique"]');
+  await waitScreen(page, 'combat');
+  const box = (await page.locator('.zone-tactile').boundingBox())!;
+  let attempts = 0;
+  while (attempts < 8) {
+    const c = (await state(page)).combat!;
+    const next = c.prochaine;
+    if (!next) break;
+    const wait = (next.t - c.t) * 1000;
+    if (wait > 4000) { await page.waitForTimeout(wait - 3000); continue; }
+    // vise un peu avant la note pour absorber le délai d'envoi du toucher
+    await page.waitForTimeout(Math.max(0, wait - 25));
+    await page.touchscreen.tap(box.x + box.width * (next.couloir + 0.5) / 4, box.y + box.height * 0.6);
+    attempts++;
+    await page.waitForTimeout(60);
+  }
+  const s = (await state(page)).combat!;
+  expect(attempts).toBe(8);
+  expect(s.touchees).toBeGreaterThanOrEqual(5);
+  expect(s.statut).toBe('running');
+  // onglet caché sur téléphone : pause immédiate
+  await setHidden(page, true);
   await expect(page.locator('[data-ecran="pause"]')).toBeVisible();
   expect(errors).toEqual([]);
 });
