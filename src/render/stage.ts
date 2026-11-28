@@ -1,5 +1,6 @@
 import type { Assets } from './assets';
 import { rgba } from './rgba';
+import { cachedGradient } from './gradients';
 import { PALETTE, FONTS } from './palette';
 import { W, H, type FightView, type HeroPose } from './view';
 
@@ -7,6 +8,56 @@ type Rgb = readonly [number, number, number];
 const BEAM_GOLD: Rgb = [255, 201, 74];
 const BEAM_MAGENTA: Rgb = [255, 61, 139];
 const BEAM_TURQUOISE: Rgb = [42, 245, 210];
+
+// ---- Dégradés construits une fois (voir gradients.ts) : l'intensité passe par globalAlpha.
+const makeFallback = (g: CanvasRenderingContext2D): CanvasGradient => {
+  const grad = g.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, PALETTE.night);
+  grad.addColorStop(1, PALETTE.ink);
+  return grad;
+};
+const makeShade = (g: CanvasRenderingContext2D): CanvasGradient => {
+  const shade = g.createLinearGradient(0, 0, 0, H);
+  shade.addColorStop(0, 'rgba(10,6,28,0.55)');
+  shade.addColorStop(0.45, 'rgba(10,6,28,0.25)');
+  shade.addColorStop(1, 'rgba(10,6,28,0.7)');
+  return shade;
+};
+/** Faisceau vertical en coordonnées locales, incliné ensuite par une transformation. */
+const beamFactory = (c: Rgb) => (g: CanvasRenderingContext2D): CanvasGradient => {
+  const grad = g.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, rgba(c[0], c[1], c[2], 1));
+  grad.addColorStop(1, rgba(c[0], c[1], c[2], 0));
+  return grad;
+};
+const BEAM_FACTORIES = { gold: beamFactory(BEAM_GOLD), magenta: beamFactory(BEAM_MAGENTA), turquoise: beamFactory(BEAM_TURQUOISE) } as const;
+const makeFever = (g: CanvasRenderingContext2D): CanvasGradient => {
+  const fg = g.createRadialGradient(W / 2, H / 2, 100, W / 2, H / 2, W * 0.7);
+  fg.addColorStop(0, 'rgba(255,201,74,0)');
+  fg.addColorStop(1, 'rgba(255,61,139,1)');
+  return fg;
+};
+const makeVignette = (g: CanvasRenderingContext2D): CanvasGradient => {
+  const grad = g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.72);
+  grad.addColorStop(0, 'rgba(255,40,60,0)');
+  grad.addColorStop(1, 'rgba(255,40,60,1)');
+  return grad;
+};
+/** Halo d'un personnage : une couleur d'aura et une hauteur de sprite (n) par dégradé. */
+const auraFactories = new Map<string, (g: CanvasRenderingContext2D, h: number) => CanvasGradient>();
+function auraFactory(aura: string): (g: CanvasRenderingContext2D, h: number) => CanvasGradient {
+  let f = auraFactories.get(aura);
+  if (!f) {
+    f = (g, h) => {
+      const ag = g.createRadialGradient(0, -h * 0.5, 20, 0, -h * 0.5, h * 0.6);
+      ag.addColorStop(0, aura);
+      ag.addColorStop(1, 'rgba(0,0,0,0)');
+      return ag;
+    };
+    auraFactories.set(aura, f);
+  }
+  return f;
+}
 
 const HERO_SPRITES: Record<HeroPose, string> = {
   garde: 'kaia_garde', frappe: 'kaia_frappe', parade: 'kaia_parade', touchee: 'kaia_touchee', victoire: 'kaia_victoire',
@@ -24,18 +75,11 @@ export function drawBackdrop(g: CanvasRenderingContext2D, v: FightView, assets: 
     const h = H * zoom;
     g.drawImage(img, (W - w) / 2, (H - h) / 2 - 10, w, h);
   } else {
-    const grad = g.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, PALETTE.night);
-    grad.addColorStop(1, PALETTE.ink);
-    g.fillStyle = grad;
+    g.fillStyle = cachedGradient(g, 'fond', makeFallback);
     g.fillRect(0, 0, W, H);
   }
   // assombrissement pour la lisibilité
-  const shade = g.createLinearGradient(0, 0, 0, H);
-  shade.addColorStop(0, 'rgba(10,6,28,0.55)');
-  shade.addColorStop(0.45, 'rgba(10,6,28,0.25)');
-  shade.addColorStop(1, 'rgba(10,6,28,0.7)');
-  g.fillStyle = shade;
+  g.fillStyle = cachedGradient(g, 'ombre', makeShade);
   g.fillRect(0, 0, W, H);
 
   // faisceaux de scène
@@ -44,26 +88,26 @@ export function drawBackdrop(g: CanvasRenderingContext2D, v: FightView, assets: 
   for (let i = 0; i < 4; i++) {
     const sway = v.reducedMotion ? 0 : Math.sin(v.t * 0.7 + i * 1.7) * 160;
     const x0 = 160 + i * 320;
-    const c = fever ? (i % 2 ? BEAM_GOLD : BEAM_MAGENTA) : i % 2 ? BEAM_TURQUOISE : BEAM_MAGENTA;
-    const grad = g.createLinearGradient(x0, 0, x0 + sway, H);
-    grad.addColorStop(0, rgba(c[0], c[1], c[2], 0.16 + pulse * 0.1));
-    grad.addColorStop(1, rgba(c[0], c[1], c[2], 0));
-    g.fillStyle = grad;
+    const c = fever ? (i % 2 ? 'gold' : 'magenta') : i % 2 ? 'turquoise' : 'magenta';
+    // Faisceau dessiné à la verticale puis incliné (cisaillement) : le dégradé reste en cache.
+    g.save();
+    g.transform(1, 0, sway / H, 1, x0, 0);
+    g.globalAlpha = 0.16 + pulse * 0.1;
+    g.fillStyle = cachedGradient(g, c, BEAM_FACTORIES[c]);
     g.beginPath();
-    g.moveTo(x0 - 10, -10);
-    g.lineTo(x0 + 10, -10);
-    g.lineTo(x0 + sway + 130, H);
-    g.lineTo(x0 + sway - 130, H);
+    g.moveTo(-10, -10);
+    g.lineTo(10, -10);
+    g.lineTo(130, H);
+    g.lineTo(-130, H);
     g.closePath();
     g.fill();
+    g.restore();
   }
   if (fever) {
-    const k = 0.18 + pulse * 0.12;
-    const fg = g.createRadialGradient(W / 2, H / 2, 100, W / 2, H / 2, W * 0.7);
-    fg.addColorStop(0, 'rgba(255,201,74,0)');
-    fg.addColorStop(1, rgba(255, 61, 139, k));
-    g.fillStyle = fg;
+    g.globalAlpha = 0.18 + pulse * 0.12;
+    g.fillStyle = cachedGradient(g, 'fievre', makeFever);
     g.fillRect(0, 0, W, H);
+    g.globalAlpha = 1;
   }
   g.restore();
 }
@@ -111,10 +155,7 @@ function drawSprite(g: CanvasRenderingContext2D, assets: Assets, id: string, x: 
   if (aura && auraK > 0) {
     g.globalCompositeOperation = 'lighter';
     g.globalAlpha = auraK;
-    const ag = g.createRadialGradient(0, -h * 0.5, 20, 0, -h * 0.5, h * 0.6);
-    ag.addColorStop(0, aura);
-    ag.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = ag;
+    g.fillStyle = cachedGradient(g, aura, auraFactory(aura), h);
     g.fillRect(-h * 0.6, -h * 1.1, h * 1.2, h * 1.2);
     g.globalAlpha = 1;
     g.globalCompositeOperation = 'source-over';
@@ -205,9 +246,9 @@ export function drawVignette(g: CanvasRenderingContext2D, v: FightView): void {
   const low = v.fight.playerHp < 30 ? 0.25 + 0.15 * Math.sin(v.t * 6) : 0;
   const k = Math.max(hurt * 0.6, low);
   if (k <= 0) return;
-  const grad = g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.72);
-  grad.addColorStop(0, 'rgba(255,40,60,0)');
-  grad.addColorStop(1, rgba(255, 40, 60, k));
-  g.fillStyle = grad;
+  g.save();
+  g.globalAlpha = Math.min(1, k);
+  g.fillStyle = cachedGradient(g, 'vignette', makeVignette);
   g.fillRect(0, 0, W, H);
+  g.restore();
 }
