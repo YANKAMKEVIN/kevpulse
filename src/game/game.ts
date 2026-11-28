@@ -47,7 +47,6 @@ export class Game implements GameContext {
   constructor(readonly canvas: HTMLCanvasElement, readonly ui: HTMLElement, readonly params: Params) {
     this.store = new SaveStore(browserStore(), CHAPTER_IDS);
     this.data = this.store.load();
-    if (this.store.lastSource === 'secours') queueMicrotask(() => toast('Sauvegarde restaurée depuis la copie de secours'));
     this.isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
     this.audio.musicVolume = this.data.settings.musicVolume;
     this.audio.sfxVolume = this.data.settings.sfxVolume;
@@ -198,6 +197,7 @@ export class Game implements GameContext {
     ]);
     if (this.params.auto) {
       this.go.title();
+      this.notifyRestoredSave();
       return;
     }
     call.textContent = this.isTouch ? 'Touchez pour commencer' : 'Appuyez sur une touche';
@@ -212,6 +212,15 @@ export class Game implements GameContext {
       }).catch(() => undefined);
     }
     this.go.title();
+    this.notifyRestoredSave();
+  }
+
+  /**
+   * Prévient le joueur quand la sauvegarde vient de la copie de secours. Affiché à l'arrivée sur
+   * l'écran titre (et non pendant le chargement, où le message disparaissait avant d'être vu).
+   */
+  private notifyRestoredSave(): void {
+    if (this.store.lastSource === 'secours') toast('Sauvegarde restaurée depuis la copie de secours');
   }
 
   /** Accès de test (Playwright) en lecture seule. */
