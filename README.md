@@ -57,11 +57,12 @@ src/
 
 ## Qualité
 
-- TypeScript strict (`noUncheckedIndexedAccess`), ESLint, aucun fichier de plus de 600 lignes.
-- **103 tests unitaires** (Vitest), couverture ≈ 99 % de la logique : musique, partitions de tous les morceaux dans toutes les difficultés, combat, équilibrage par bots simulés (le bot parfait gagne tout en S, un joueur moyen gagne en Normal, un débutant perd en Expert), sauvegarde (corruption, migration v1 → v2, valeurs aberrantes, stockage indisponible), synthèse audio.
-- **Tests de bout en bout** (Playwright) : un bot joue toute l'histoire du prologue au générique et vérifie la sauvegarde, plus menus au clavier, pause, défaite, restauration d'une sauvegarde corrompue et combat tactile sur téléphone.
+- TypeScript strict (`noUncheckedIndexedAccess`), ESLint, aucun fichier de plus de 400 lignes.
+- **190 tests unitaires** (Vitest), couverture ≈ 96 % de la logique : musique, partitions de tous les morceaux dans toutes les difficultés (chaque note calée sur la grille du BPM, changements de tempo compris), fenêtres de jugement à la milliseconde près, combos, fièvre, attaques du boss, équilibrage par bots simulés (le bot parfait gagne tout en S, un joueur moyen gagne en Normal, un débutant perd en Expert), sauvegarde (corruption, migration v1 → v2, valeurs aberrantes, stockage indisponible ou plein, quarantaine d'une sauvegarde illisible), horloge audio (latence de sortie, calibration, pause et reprise), synthèse audio.
+- **Bot parfait jusqu'à la dernière note** : pour chaque morceau et chaque difficulté, le bot joue toute la partition sans que le K.-O. ne l'arrête ; la CI exige 100 % de parfaits et aucune note injouable (jamais plus de deux couloirs à la fois : deux pouces).
+- **Tests de bout en bout** (Playwright) : un bot joue toute l'histoire du prologue au générique et vérifie la sauvegarde, plus menus au clavier, pause, onglet caché, défaite, restauration d'une sauvegarde corrompue, bot parfait en Expert sur le morceau le plus dur, et combat tactile sur téléphone (tapes en rythme qui touchent les notes).
 - **CI GitHub Actions** qui bloque : types, lint, tests + seuils de couverture, build, tests de bout en bout. Déploiement automatique sur GitHub Pages depuis `main`.
-- Mobile : densité de pixels plafonnée, sprites de notes pré-rendus, images pré-réduites, réserve de particules sans allocation, entrées multipoint horodatées, service worker hors ligne.
+- Mobile : l'horloge audio est la seule référence de temps (figée tant que l'audio ne joue pas réellement), onglet caché = musique et combat en pause, densité de pixels plafonnée, couleurs et polices du canvas mises en cache (aucune chaîne recréée à chaque image), sprites de notes pré-rendus, images pré-réduites, réserve de particules sans allocation, entrées multipoint horodatées, service worker hors ligne.
 - Accessibilité : notes distinguées par la forme (pas seulement la couleur), mode contraste élevé, mouvements réduits, calibration audio.
 
 ## Développer
