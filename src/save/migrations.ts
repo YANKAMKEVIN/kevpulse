@@ -1,6 +1,7 @@
 /**
  * Migrations de sauvegarde : chaque entrée transforme la version N en N+1.
  * v1 (prototype) : { v: 1, progress: number, best: { [songId]: number }, volume: number }
+ * v2 → v3 : ajout de `resetAt` (date du dernier effacement de la progression, 0 si jamais).
  */
 type Raw = Record<string, unknown>;
 
@@ -26,6 +27,7 @@ export const MIGRATIONS: Record<number, (old: Raw) => Raw> = {
       playSeconds: 0,
     };
   },
+  2: (old) => ({ ...old, version: 3, resetAt: 0 }),
 };
 
 /** Lit la version d'un objet brut (champ `version`, ou `v` pour le prototype). */

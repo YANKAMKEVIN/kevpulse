@@ -76,6 +76,11 @@ export class SaveStore {
     return defaultSave();
   }
 
+  /** Relit la sauvegarde principale, sans toucher à la copie de secours (synchronisation entre onglets). */
+  peek(): SaveData | null {
+    return this.read(SAVE_KEY);
+  }
+
   /**
    * La prochaine écriture remplacera la sauvegarde principale illisible : on la met d'abord de côté
    * (une sauvegarde d'une version plus récente du jeu ne doit jamais être perdue).

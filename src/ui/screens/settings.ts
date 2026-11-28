@@ -33,7 +33,7 @@ export function settingsScreen(ctx: GameContext, back: () => void): HTMLElement 
   const pct = (v: number) => `${Math.round(v * 100)} %`;
   const reset = () => {
     if (!window.confirm('Effacer toute la progression ? Cette action est définitive.')) return;
-    ctx.update(() => ({ ...ctx.save, cleared: [], records: {}, seenIntro: false, seenEnding: false, playSeconds: 0 }));
+    ctx.update((s) => ({ ...s, resetAt: Date.now(), cleared: [], records: {}, seenIntro: false, seenEnding: false, playSeconds: 0 }));
     toast('Progression effacée');
   };
   const goBack = () => { ctx.sfx('uiBack'); back(); };

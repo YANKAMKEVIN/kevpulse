@@ -1,7 +1,8 @@
 import { AudioEngine } from '../audio/engine';
 import { Assets, IMAGE_IDS } from '../render/assets';
 import { Input } from '../input/input';
-import { SaveStore, MemoryStore, type KeyValueStore } from '../save/storage';
+import { SaveStore, MemoryStore, SAVE_KEY, type KeyValueStore } from '../save/storage';
+import { mergeSaves } from '../save/merge';
 import type { SaveData } from '../save/schema';
 import { CHAPTERS as CHAPTER_IDS } from '../story/progress';
 import { PROLOGUE, chapterById, type Line } from '../story/chapters';
@@ -48,13 +49,32 @@ export class Game implements GameContext {
     this.store = new SaveStore(browserStore(), CHAPTER_IDS);
     this.data = this.store.load();
     this.isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
-    this.audio.musicVolume = this.data.settings.musicVolume;
-    this.audio.sfxVolume = this.data.settings.sfxVolume;
-    document.documentElement.classList.toggle('reduit', this.data.settings.reducedMotion);
+    this.applySettings();
     this.go = this.makeRouter();
     this.input.on('nav', ({ dir }) => this.navigate(dir));
     document.addEventListener('visibilitychange', this.onVisibility);
+    window.addEventListener('storage', this.onStorage);
   }
+
+  private applySettings(): void {
+    this.audio.musicVolume = this.data.settings.musicVolume;
+    this.audio.sfxVolume = this.data.settings.sfxVolume;
+    this.audio.applyVolumes();
+    document.documentElement.classList.toggle('reduit', this.data.settings.reducedMotion);
+  }
+
+  /**
+   * Un autre onglet du jeu vient d'enregistrer : on fusionne sa sauvegarde avec la nôtre (aucune
+   * progression perdue, d'un côté comme de l'autre) sans réécrire tout de suite, pour éviter le ping-pong.
+   */
+  private readonly onStorage = (e: StorageEvent): void => {
+    if (e.key !== SAVE_KEY || !e.newValue) return;
+    const other = this.store.peek();
+    if (!other) return;
+    this.data = mergeSaves(this.data, other);
+    this.applySettings();
+    if (!this.scene && this.current?.dataset.ecran === 'carte') this.show(mapScreen(this));
+  };
 
   /**
    * Onglet caché : toute la musique s'arrête (menus compris) ; le combat se met lui-même en pause.
@@ -69,8 +89,14 @@ export class Game implements GameContext {
     return this.data;
   }
 
+  /**
+   * Modifie et enregistre la sauvegarde. On repart de la version sur disque fusionnée avec la nôtre :
+   * un second onglet ouvert ne peut donc pas écraser une progression faite dans le premier.
+   */
   update(mutator: (s: SaveData) => SaveData): void {
-    this.data = mutator(this.data);
+    const disk = this.store.peek();
+    const base = disk ? mergeSaves(this.data, disk) : this.data;
+    this.data = { ...mutator(base), updatedAt: Date.now() };
     if (!this.store.save(this.data)) toast('Impossible d\'enregistrer la partie sur cet appareil');
   }
 

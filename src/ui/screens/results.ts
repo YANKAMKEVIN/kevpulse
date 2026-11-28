@@ -20,9 +20,10 @@ function countUp(el: HTMLElement, to: number, ms: number, instant: boolean): voi
 }
 
 export function resultsScreen(ctx: GameContext, o: FightOutcome): HTMLElement {
-  const { save, newBest } = recordResult(ctx.save, o.chapter.id, o.difficulty, o.stats, o.won);
+  const { newBest } = recordResult(ctx.save, o.chapter.id, o.difficulty, o.stats, o.won);
   const firstClear = o.won && !ctx.save.cleared.includes(o.chapter.id);
-  ctx.update(() => save);
+  // appliqué à la sauvegarde courante (éventuellement fusionnée avec celle d'un autre onglet)
+  ctx.update((cur) => recordResult(cur, o.chapter.id, o.difficulty, o.stats, o.won).save);
   const s = o.stats;
   const instant = ctx.save.settings.reducedMotion || ctx.params.instant;
   const score = h('div', { class: 'score-final', 'data-score': String(s.score) }, '0');
