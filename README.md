@@ -11,6 +11,7 @@ Basse-Lumière, ville portuaire néon, a perdu sa musique : le Métronome l'a co
 | Couloirs 1 à 4 | `D` `F` `J` `K` (ou les flèches) | croix ou boutons de façade | 4 bandes verticales de l'écran |
 | Fièvre | `Espace` | gâchettes | bouton FIÈVRE |
 | Pause | `Échap` ou `P` | Start | bouton pause |
+| Menus | flèches, `Entrée` ou `Espace`, `Échap` pour revenir | croix, A pour valider, B pour revenir | toucher |
 
 - **Notes OR** : tes coups. Frappe-les sur la ligne pour blesser le boss.
 - **Notes ROSES** (chevron) : les attaques du boss. Pare-les dans leur couloir, sinon tu encaisses. Une parade *parfaite* déclenche un contre.
@@ -58,12 +59,12 @@ src/
 ## Qualité
 
 - TypeScript strict (`noUncheckedIndexedAccess`), ESLint, aucun fichier de plus de 400 lignes.
-- **205 tests unitaires** (Vitest), couverture ≈ 96 % de la logique : musique, partitions de tous les morceaux dans toutes les difficultés (chaque note calée sur la grille du BPM, changements de tempo compris), fenêtres de jugement à la milliseconde près, combos, fièvre, attaques du boss, équilibrage par bots simulés (le bot parfait gagne tout en S, un joueur moyen gagne en Normal, un débutant perd en Expert), sauvegarde (corruption, migrations v1 → v2 → v3, fusion de deux onglets ouverts en même temps, valeurs aberrantes, stockage indisponible ou plein, quarantaine d'une sauvegarde illisible), horloge audio (latence de sortie, calibration, pause et reprise), synthèse audio.
+- **217 tests unitaires** (Vitest), couverture ≈ 96 % de la logique : musique, partitions de tous les morceaux dans toutes les difficultés (chaque note calée sur la grille du BPM, changements de tempo compris), fenêtres de jugement à la milliseconde près, combos, fièvre, attaques du boss, équilibrage par bots simulés (le bot parfait gagne tout en S, un joueur moyen gagne en Normal, un débutant perd en Expert), sauvegarde (corruption, migrations v1 → v2 → v3, fusion de deux onglets ouverts en même temps, valeurs aberrantes, stockage indisponible ou plein, quarantaine d'une sauvegarde illisible), horloge audio (latence de sortie, calibration, pause et reprise), synthèse audio, entrées (clavier des menus, manette sans allocation, tactile multipoint).
 - **Bot parfait jusqu'à la dernière note** : pour chaque morceau et chaque difficulté, le bot joue toute la partition sans que le K.-O. ne l'arrête ; la CI exige 100 % de parfaits et aucune note injouable (jamais plus de deux couloirs à la fois : deux pouces).
-- **Tests de bout en bout** (Playwright) : un bot joue toute l'histoire du prologue au générique et vérifie la sauvegarde, plus menus au clavier, pause, onglet caché, défaite, restauration d'une sauvegarde corrompue, deux onglets ouverts (aucun n'écrase la progression de l'autre, un effacement volontaire est respecté), calibration complète (frappes en retard puis en avance, mesure figée, conservée au rechargement, cas sans son), bot parfait en Expert sur le morceau le plus dur, et combat tactile sur téléphone (tapes en rythme qui touchent les notes).
+- **Tests de bout en bout** (Playwright) : un bot joue toute l'histoire du prologue au générique et vérifie la sauvegarde, plus menus au clavier, pause, onglet caché, défaite, restauration d'une sauvegarde corrompue, deux onglets ouverts (aucun n'écrase la progression de l'autre, un effacement volontaire est respecté), calibration complète (frappes en retard puis en avance, mesure figée, conservée au rechargement, cas sans son), bot parfait en Expert sur le morceau le plus dur, combat tactile sur téléphone (tapes en rythme qui touchent les notes), commandes de 44 px au doigt, menus entiers au clavier (dialogues réplique par réplique, Espace, curseurs, Échap) et à la manette simulée, et captures de référence des menus.
 - **CI GitHub Actions** qui bloque : types, lint, tests + seuils de couverture, build, tests de bout en bout. Déploiement automatique sur GitHub Pages depuis `main`.
 - Mobile : l'horloge audio est la seule référence de temps (figée tant que l'audio ne joue pas réellement), onglet caché = musique et combat en pause, densité de pixels plafonnée, couleurs, polices et dégradés du décor mis en cache (aucune chaîne ni dégradé recréé à chaque image), sprites de notes pré-rendus, images pré-réduites, réserve de particules sans allocation, entrées multipoint horodatées, service worker hors ligne.
-- Accessibilité : notes distinguées par la forme (pas seulement la couleur), mode contraste élevé, mouvements réduits, calibration audio.
+- Accessibilité : notes distinguées par la forme (pas seulement la couleur), mode contraste élevé, mouvements réduits, calibration audio, menus jouables entièrement au clavier, à la manette ou au doigt (cibles d'au moins 44 px).
 
 ## Développer
 
@@ -75,6 +76,7 @@ npm run music      # régénère les MP3 (nécessite ffmpeg)
 npx tsx tools/balance-report.ts   # rapport d'équilibrage par bots
 python3 tools/assets.py <png> public/assets/img   # convertit les illustrations en WebP
 node tools/captures.mjs http://localhost:4173/ captures   # captures de présentation (après npm run preview)
+npx playwright test captures --update-snapshots   # régénère les captures de référence (changement visuel VOULU), relire les images
 ```
 
 Paramètres d'URL utiles : `?auto=1` (le bot joue), `?vitesse=8` (horloge accélérée, sans musique), `?muet=1`, `?instant=1`.
