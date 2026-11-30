@@ -13,7 +13,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      exclude: ['src/main.ts', 'src/ui/**', 'src/render/**', 'src/audio/engine.ts', 'src/input/**', 'src/game/**'],
+      exclude: ['src/main.ts', 'src/ui/**', 'src/render/**', 'src/audio/engine.ts', 'src/game/**'],
       thresholds: { lines: 85, functions: 85, branches: 75, statements: 85 },
     },
   },

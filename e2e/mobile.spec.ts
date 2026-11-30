@@ -51,3 +51,31 @@ test('sur téléphone : des tapes en rythme touchent les notes', async ({ page }
   await expect(page.locator('[data-ecran="pause"]')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('sur téléphone : toute commande des menus offre au moins 44 px au doigt', async ({ page }) => {
+  await page.goto('/?muet=1&instant=1');
+  await page.tap('body');
+  await waitScreen(page, 'titre');
+  /** Commandes trop petites de l'écran courant (boutons, curseurs, interrupteurs). */
+  const tooSmall = () => page.evaluate(() => [...document.querySelectorAll('.ecran:not(.sort) button, .ecran:not(.sort) input')]
+    .filter((e) => (e as HTMLElement).offsetParent !== null)
+    .map((e) => { const r = e.getBoundingClientRect(); return { n: e.id || e.getAttribute('aria-label') || (e as HTMLElement).innerText.trim(), w: Math.round(r.width), h: Math.round(r.height) }; })
+    .filter((c) => c.w < 44 || c.h < 44));
+  const ecrans: Array<[string, string, string]> = [['titre', '', ''], ['reglages', '#reglages', 'reglages'], ['libre', '#libre', 'libre'], ['credits', '#credits', 'credits']];
+  for (const [nom, bouton, ecran] of ecrans) {
+    if (bouton) {
+      await page.tap(`.ecran:not(.sort) ${bouton}`);
+      await waitScreen(page, ecran);
+    }
+    expect(await tooSmall(), nom).toEqual([]);
+    if (bouton) {
+      await page.tap('.ecran:not(.sort) [aria-label="Retour"], .ecran:not(.sort) [data-retour]');
+      await waitScreen(page, 'titre');
+    }
+  }
+  await page.tap('.ecran:not(.sort) #jouer');
+  await waitScreen(page, 'dialogue');
+  await page.tap('#passer');
+  await waitScreen(page, 'carte');
+  expect(await tooSmall(), 'carte').toEqual([]);
+});

@@ -50,11 +50,17 @@ export function dialogueScreen(ctx: GameContext, lines: Line[], onDone: () => vo
   const offNav = ctx.input.on('nav', ({ dir }) => { if (dir === 'ok') next(); if (dir === 'back') close(); });
   const passer = button('Passer', close, { small: true, id: 'passer' });
   passer.classList.add('passer');
+  // « Passer » ne prend pas le focus d'office : sinon la première pression sur Entrée (qui clique le
+  // bouton actif) sautait toute la scène au lieu d'afficher la réplique suivante. Échap passe toujours.
+  passer.removeAttribute('data-nav');
   passer.addEventListener('click', (e) => e.stopPropagation());
-  const el = h('section', { class: 'ecran dialogue', 'data-ecran': 'dialogue', onclick: () => next() },
+  const el = h('section', { class: 'ecran dialogue', 'data-ecran': 'dialogue', tabindex: -1, onclick: () => next() },
     background ? h('div', { class: 'fond-image', style: `background-image:url(${imageUrl(background)})` }) : h('div', { class: 'fond-trame' }),
     pl, pr, passer,
     h('div', { class: 'boite-wrap' }, nom, boite));
-  queueMicrotask(next);
+  queueMicrotask(() => {
+    el.focus({ preventScroll: true });
+    next();
+  });
   return el;
 }

@@ -193,6 +193,7 @@ button { font: inherit; color: inherit; }
 
 /* ---------- dialogues ---------- */
 .dialogue { justify-content: flex-end; cursor: pointer; }
+.dialogue:focus { outline: none; }
 .dialogue .portrait {
   position: absolute; bottom: 0; height: 88%; max-width: 48vw; object-fit: contain; z-index: 1;
   transition: filter 0.3s, transform 0.4s var(--ease-out), opacity 0.3s; filter: brightness(0.45) saturate(0.6);
@@ -319,12 +320,23 @@ input[type='range']:focus-visible::-webkit-slider-thumb { background: var(--gold
 @media (prefers-reduced-motion: reduce) { .titre .fond-image, .ecg path { animation: none; } .ecg path { stroke-dashoffset: 0; } }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
+/* Écrans tactiles : toute commande offre au moins 44 px au doigt (le visuel reste le même). */
+@media (pointer: coarse) {
+  .btn.petit { min-height: 44px; }
+  .selecteur button { min-height: 44px; }
+  .interrupteur { height: 44px; width: 72px; background: transparent; border: 0; }
+  .interrupteur::before { content: ''; position: absolute; left: 5px; right: 5px; top: 7px; bottom: 7px; border: 2px solid rgba(255,247,236,0.4); background: rgba(0,0,0,0.3); }
+  .interrupteur[aria-checked='true']::before { border-color: var(--turquoise); }
+  .interrupteur::after { top: 12px; left: 10px; }
+  .interrupteur[aria-checked='true']::after { left: 39px; }
+  input[type='range'] { height: 44px; background: linear-gradient(90deg, var(--magenta), var(--gold)) center / 100% 8px no-repeat; }
+}
 @media (max-width: 760px) {
   .carte .corps { flex-direction: column; align-items: stretch; }
   .fiche { width: auto; }
 }
 @media (max-height: 480px) {
-  .titre .menu .btn { min-height: 42px; font-size: 18px; min-width: 240px; }
+  .titre .menu .btn { min-height: 44px; font-size: 18px; min-width: 240px; }
   .titre .menu { gap: 8px; margin-top: 2vh; }
   .titre .contenu { padding: 3vh 6vw; }
   .titre .logo { font-size: 21vh; }
