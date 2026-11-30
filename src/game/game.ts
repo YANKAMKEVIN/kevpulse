@@ -20,6 +20,7 @@ import { resultsScreen } from '../ui/screens/results';
 import { settingsScreen, calibrationScreen } from '../ui/screens/settings';
 import { freePlayScreen, endingScreen, creditsScreen } from '../ui/screens/extras';
 import type { ActionRetour, EtatRetour } from '../native/retour';
+import { isNative } from '../native/natif';
 import { swallowNextClick } from '../ui/swallowClick';
 
 const audioUrl = (id: string): string => `assets/audio/${id}.mp3`;
@@ -255,6 +256,8 @@ export class Game implements GameContext {
       document.fonts?.ready ?? Promise.resolve(),
       this.assets.loadAll(IMAGE_IDS, (k) => (bar.style.width = `${Math.round(k * 100)}%`)),
     ]);
+    // dans l'appli, le journal natif dit si chaque illustration se décode (vérifié sur le simulateur iOS)
+    if (isNative()) console.info(`KEVPULSE illustrations ${this.assets.count}/${IMAGE_IDS.length}`);
     if (this.params.auto) {
       this.go.title();
       this.notifyRestoredSave();
