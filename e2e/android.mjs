@@ -97,7 +97,9 @@ try {
 
   // Arrière-plan (bouton accueil) pendant le combat : il attend en pause.
   await homeAndBack();
-  await sleep(1500);
+  // L'écran d'accueil d'Android se tient debout : on attend que l'appli soit revenue en paysage
+  // (sinon l'invite « Tournez le téléphone » couvre le combat, comme sur un vrai téléphone).
+  await rotate(page, 1);
   if (!check(await page.evaluate(() => window.__kevpulse().combat?.pause === true), 'après un passage en arrière-plan : le combat est en pause')) await diag('après accueil');
 
   // « Abandonner » au doigt : les morceaux ; le retour ramène au titre.

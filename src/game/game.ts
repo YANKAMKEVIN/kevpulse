@@ -236,16 +236,20 @@ export class Game implements GameContext {
     this.show(screen);
     // Une touche pressée pendant le chargement compte : on enchaîne dès que tout est prêt.
     let pressed = false;
-    let pointer = false;
+    // Doigt (ou bouton de souris) encore appuyé : son clic arrivera au relâchement.
+    let held = false;
     let release: (() => void) | null = null;
     const go = (ev: Event) => {
       pressed = true;
-      pointer = ev.type === 'pointerdown';
+      if (ev.type === 'pointerdown') held = true;
       release?.();
     };
+    const up = () => (held = false);
     if (!this.params.auto) {
       window.addEventListener('pointerdown', go);
       window.addEventListener('keydown', go);
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
     }
     await Promise.all([
       document.fonts?.ready ?? Promise.resolve(),
@@ -260,6 +264,8 @@ export class Game implements GameContext {
     if (!pressed) await new Promise<void>((resolve) => (release = resolve));
     window.removeEventListener('pointerdown', go);
     window.removeEventListener('keydown', go);
+    window.removeEventListener('pointerup', up);
+    window.removeEventListener('pointercancel', up);
     if (!this.params.muet) {
       this.audio.unlock();
       const t0 = arrange(songById('club')).tempo.time(0);
@@ -267,8 +273,9 @@ export class Game implements GameContext {
         if (this.current?.dataset.ecran === 'titre' || this.current?.dataset.ecran === 'carte') this.ensureTitleMusic();
       }).catch(() => undefined);
     }
-    // Le toucher qui lance le jeu ne doit pas aussi cliquer le bouton du titre qui apparaît sous le doigt.
-    if (pointer) swallowNextClick();
+    // Le toucher qui lance le jeu ne doit pas aussi cliquer le bouton du titre qui apparaît sous le doigt
+    // (un appui déjà relâché pendant le chargement n'a plus de clic à venir : rien à ignorer).
+    if (held) swallowNextClick();
     this.go.title();
     this.notifyRestoredSave();
   }
