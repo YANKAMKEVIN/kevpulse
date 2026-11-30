@@ -307,10 +307,10 @@ input[type='range']:focus-visible::-webkit-slider-thumb { background: var(--gold
 .morceau-carte .rang-mini { position: absolute; top: 12px; right: 14px; font-family: var(--display); font-style: italic; font-size: 40px; color: var(--gold); text-shadow: 2px 2px 0 var(--magenta); }
 
 /* ---------- fin et crédits ---------- */
-.fin .contenu { justify-content: flex-end; padding: 0 8vw 8vh; }
+.fin .contenu { justify-content: safe flex-end; padding: 0 8vw 8vh; overflow-y: auto; }
 .fin .ligne-fin { font-family: var(--body); font-weight: 600; font-size: clamp(19px, 2.4vw, 28px); line-height: 1.45; max-width: 820px; text-shadow: 0 2px 12px rgba(0,0,0,0.8); opacity: 0; animation: fondu 1.2s ease forwards; }
 @keyframes fondu { to { opacity: 1; } }
-.credits .contenu { align-items: center; justify-content: center; text-align: center; gap: 10px; font-family: var(--ui); font-size: 21px; padding: 20px; }
+.credits .contenu { align-items: center; justify-content: safe center; text-align: center; gap: 10px; font-family: var(--ui); font-size: 21px; padding: 20px; overflow-y: auto; }
 .credits h3 { margin: 14px 0 0; font-weight: 800; font-size: 15px; letter-spacing: 0.3em; color: var(--turquoise); text-transform: uppercase; }
 
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) skewX(var(--skew)); z-index: 60; background: var(--magenta); color: var(--white); padding: 10px 22px; font-family: var(--ui); font-weight: 800; animation: ecran-entre 0.3s both; }
@@ -331,9 +331,16 @@ input[type='range']:focus-visible::-webkit-slider-thumb { background: var(--gold
   .interrupteur[aria-checked='true']::after { left: 39px; }
   input[type='range'] { height: 44px; background: linear-gradient(90deg, var(--magenta), var(--gold)) center / 100% 8px no-repeat; }
 }
-@media (max-width: 760px) {
+/* Téléphone en portrait : la fiche passe sous le plan. En paysage (iPhone SE : 667 × 375), on garde
+   plan et fiche côte à côte, sinon la fiche prenait toute la hauteur et les quartiers s'empilaient. */
+@media (max-width: 760px) and (orientation: portrait) {
   .carte .corps { flex-direction: column; align-items: stretch; }
   .fiche { width: auto; }
+}
+/* Écran étroit : l'en-tête passe à la ligne au lieu de pousser le sélecteur de difficulté hors de l'écran. */
+@media (max-width: 760px) {
+  .entete { flex-wrap: wrap; row-gap: 8px; }
+  .entete .selecteur { max-width: 100%; }
 }
 @media (max-height: 480px) {
   .titre .menu .btn { min-height: 44px; font-size: 18px; min-width: 240px; }
@@ -346,6 +353,25 @@ input[type='range']:focus-visible::-webkit-slider-thumb { background: var(--gold
   .fiche { padding: 12px 16px 14px 28px; gap: 6px; }
   .fiche .medaillon { width: 60px; height: 60px; }
   .fiche h3 { font-size: 26px; }
+  .fiche .quartier { font-size: 12px; letter-spacing: 0.14em; }
+  .fiche .titre-boss { font-size: 15px; }
+  .fiche .morceau, .fiche .record { font-size: 14px; }
+  .carte .corps { gap: 12px; padding: 0 16px 10px; }
+  .carte .fiche { width: min(380px, 42vw); max-height: 100%; overflow-y: auto; }
   .dialogue .boite { min-height: 110px; padding: 22px 24px 16px; margin-bottom: 2vh; }
-  .resultats .gauche { gap: 8px; }
+  /* Téléphone en paysage : verdict, étoiles, score, statistiques et boutons tiennent sur la hauteur
+     (avant, « Victoire » et les étoiles sortaient par le haut de l'écran). */
+  .resultats .gauche { gap: 6px; padding: 2vh 4vw; justify-content: safe center; overflow-y: auto; }
+  .resultats .verdict { font-size: 15vh; }
+  .resultats .sous { font-size: 15px; }
+  .resultats .etoiles .etoile { width: 28px; height: 28px; }
+  .score-final { font-size: 38px; line-height: 1; }
+  .stats { grid-template-columns: auto auto auto auto; gap: 0 18px; font-size: 16px; }
+  .resultats .actions { margin-top: 4px; }
+  .rang { font-size: 30vh; top: 4vh; }
+  .credits .contenu { gap: 4px; font-size: 16px; padding: 12px 20px; }
+  .credits .logo { font-size: 18vh; flex: none; }
+  .credits h3 { margin-top: 6px; font-size: 13px; }
+  .fin .contenu { padding: 3vh 6vw 4vh; }
+  .fin .ligne-fin { font-size: 16px; }
 }

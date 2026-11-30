@@ -46,3 +46,20 @@ test('le bot parfait termine le morceau le plus dur en Expert, rang S enregistr�
   expect(s.sauvegarde.records.tour?.expert?.stars).toBe(3);
   expect(errors).toEqual([]);
 });
+
+test('combat lancé onglet caché (musique chargée en arrière-plan) : il démarre en pause', async ({ page }) => {
+  await page.goto('/?muet=1&instant=1');
+  await page.keyboard.press('Enter');
+  await waitScreen(page, 'titre');
+  await page.click('#libre');
+  await waitScreen(page, 'libre');
+  await setHidden(page, true);
+  await page.locator('.morceau-carte[data-id="boutique"]').evaluate((e) => (e as HTMLElement).click());
+  await waitScreen(page, 'combat');
+  await page.waitForTimeout(800);
+  const c = (await state(page)).combat!;
+  expect(c.pause).toBe(true);
+  expect(c.t).toBeLessThan(0.1);
+  await setHidden(page, false);
+  await expect(page.locator('[data-ecran="pause"]')).toBeVisible();
+});

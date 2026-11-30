@@ -13,6 +13,7 @@ import { CAST } from '../story/cast';
 import { chapterById, type Chapter } from '../story/chapters';
 import { h, button, svg, ICONS } from '../ui/dom';
 import type { Judgement } from '../fight/judge';
+import { PORTRAIT_QUERY } from '../ui/portrait';
 
 export interface FightOutcome {
   chapter: Chapter;
@@ -159,6 +160,14 @@ export class FightScene {
     const onVis = () => { if (document.hidden) this.pause(); };
     document.addEventListener('visibilitychange', onVis);
     this.disposers.push(() => document.removeEventListener('visibilitychange', onVis));
+    // Téléphone tenu debout : « Tourne ton téléphone » couvre le combat, qui doit donc attendre
+    // (avant, la musique et les notes continuaient derrière et le joueur encaissait sans rien voir).
+    if (typeof matchMedia === 'function') {
+      const portrait = matchMedia(PORTRAIT_QUERY);
+      const onTurn = () => { if (portrait.matches) this.pause(); };
+      portrait.addEventListener?.('change', onTurn);
+      this.disposers.push(() => portrait.removeEventListener?.('change', onTurn));
+    }
     const onResize = () => this.renderer.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio);
     window.addEventListener('resize', onResize);
     this.disposers.push(() => window.removeEventListener('resize', onResize));
@@ -203,6 +212,9 @@ export class FightScene {
     this.view.banner = { text: this.view.boss.name.toUpperCase(), sub: this.view.boss.title, color: this.view.boss.color, born: 0.15 };
     this.lastFrame = performance.now();
     this.raf = requestAnimationFrame(this.frame);
+    // Lancé onglet caché (chargement de la musique terminé en arrière-plan) ou téléphone debout :
+    // le combat démarre en pause au lieu de défiler sans personne pour jouer.
+    if (document.hidden || (typeof matchMedia === 'function' && matchMedia(PORTRAIT_QUERY).matches)) this.pause();
   }
 
   private readonly frame = (now: number): void => {
