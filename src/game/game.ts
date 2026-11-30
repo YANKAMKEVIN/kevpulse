@@ -20,6 +20,7 @@ import { resultsScreen } from '../ui/screens/results';
 import { settingsScreen, calibrationScreen } from '../ui/screens/settings';
 import { freePlayScreen, endingScreen, creditsScreen } from '../ui/screens/extras';
 import type { ActionRetour, EtatRetour } from '../native/retour';
+import { swallowNextClick } from '../ui/swallowClick';
 
 const audioUrl = (id: string): string => `assets/audio/${id}.mp3`;
 
@@ -235,9 +236,11 @@ export class Game implements GameContext {
     this.show(screen);
     // Une touche pressée pendant le chargement compte : on enchaîne dès que tout est prêt.
     let pressed = false;
+    let pointer = false;
     let release: (() => void) | null = null;
-    const go = () => {
+    const go = (ev: Event) => {
       pressed = true;
+      pointer = ev.type === 'pointerdown';
       release?.();
     };
     if (!this.params.auto) {
@@ -264,6 +267,8 @@ export class Game implements GameContext {
         if (this.current?.dataset.ecran === 'titre' || this.current?.dataset.ecran === 'carte') this.ensureTitleMusic();
       }).catch(() => undefined);
     }
+    // Le toucher qui lance le jeu ne doit pas aussi cliquer le bouton du titre qui apparaît sous le doigt.
+    if (pointer) swallowNextClick();
     this.go.title();
     this.notifyRestoredSave();
   }
