@@ -110,5 +110,5 @@ export function calibrationScreen(ctx: GameContext, back: () => void): HTMLEleme
   return h('section', { class: 'ecran calibration', 'data-ecran': 'calibration' },
     h('div', { class: 'fond-trame' }),
     h('div', { class: 'contenu' }, h('h2', { class: 'logo', style: 'font-size:56px' }, 'Calibration'), info, cible, mesure,
-      h('div', { style: 'display:flex;gap:12px' }, button('Recommencer', () => { window.clearInterval(timer); begin(); }, { small: true }), button('Terminé', leave, { primary: true, small: true, id: 'termine' }))));
+      h('div', { style: 'display:flex;gap:12px' }, button('Recommencer', () => { window.clearInterval(timer); begin(); }, { small: true }), button('Terminé', leave, { primary: true, small: true, id: 'termine', back: true }))));
 }

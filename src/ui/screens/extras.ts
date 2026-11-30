@@ -57,5 +57,5 @@ export function creditsScreen(ctx: GameContext): HTMLElement {
       h('h3', {}, 'Musique'), h('div', {}, '5 morceaux originaux composés et synthétisés par le moteur maison du jeu'),
       h('h3', {}, 'Illustrations'), h('div', {}, 'Direction artistique « néon peint », illustrations générées pour le jeu'),
       h('h3', {}, 'Polices'), h('div', {}, 'Anton, Barlow et Barlow Condensed (SIL Open Font License)'),
-      h('div', { style: 'margin-top:26px' }, button('Retour au titre', () => ctx.go.title(), { primary: true, id: 'retour-titre' }))));
+      h('div', { style: 'margin-top:26px' }, button('Retour au titre', () => ctx.go.title(), { primary: true, id: 'retour-titre', back: true }))));
 }

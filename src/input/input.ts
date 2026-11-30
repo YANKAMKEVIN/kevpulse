@@ -6,8 +6,11 @@ export interface InputEvents extends Record<string, unknown> {
   release: { lane: Lane; perf: number };
   fever: { perf: number };
   pause: Record<string, never>;
-  /** Navigation de menu (clavier ou manette). */
-  nav: { dir: 'up' | 'down' | 'left' | 'right' | 'ok' | 'back' };
+  /**
+   * Navigation de menu (clavier ou manette). `native` : le navigateur active déjà lui-même le bouton
+   * qui a le focus (touche Entrée) ; sinon (Espace, manette), c'est au jeu de le faire.
+   */
+  nav: { dir: 'up' | 'down' | 'left' | 'right' | 'ok' | 'back'; native?: boolean };
 }
 
 export const LANE_KEYS: Record<string, Lane> = {
@@ -15,6 +18,24 @@ export const LANE_KEYS: Record<string, Lane> = {
   ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3,
 };
 export const KEY_LABELS = ['D', 'F', 'J', 'K'] as const;
+
+type NavDir = InputEvents['nav']['dir'];
+const MENU_KEYS: Record<string, NavDir> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok' };
+/** Boutons de la manette (mappage standard) : croix et façade = couloirs pendant le combat. */
+const PAD_LANES: ReadonlyArray<readonly [number, Lane]> = [[14, 0], [13, 1], [12, 2], [15, 3], [2, 0], [0, 1], [3, 2], [1, 3]];
+/** Les mêmes boutons dans les menus : croix = déplacement, A = valider, B et X = retour, Y = haut. */
+const PAD_NAV: readonly NavDir[] = ['left', 'down', 'up', 'right', 'back', 'ok', 'up', 'back'];
+/** Gâchettes et Start (indice 9). */
+const PAD_TRIGGERS = [4, 5, 6, 7, 9] as const;
+const NAV_EVENTS: Record<NavDir, InputEvents['nav']> = {
+  up: { dir: 'up' }, down: { dir: 'down' }, left: { dir: 'left' }, right: { dir: 'right' }, ok: { dir: 'ok' }, back: { dir: 'back' },
+};
+const NO_PAYLOAD: Record<string, never> = {};
+
+/** Un curseur (input range) garde les flèches gauche/droite pour changer sa valeur. */
+function isSlider(t: EventTarget | null): boolean {
+  return !!t && (t as HTMLInputElement).tagName === 'INPUT' && (t as HTMLInputElement).type === 'range';
+}
 
 /** Clavier, tactile et manette unifiés en appuis de couloirs horodatés. */
 export class Input extends Emitter<InputEvents> {
@@ -75,19 +96,21 @@ export class Input extends Emitter<InputEvents> {
     if (e.code === 'Space') {
       e.preventDefault();
       if (this.enabled) this.emit('fever', { perf: e.timeStamp });
-      else this.emit('nav', { dir: 'ok' });
+      else this.emit('nav', NAV_EVENTS.ok);
       return;
     }
     if (e.code === 'Escape' || e.code === 'KeyP') {
-      if (this.enabled) this.emit('pause', {});
-      else this.emit('nav', { dir: 'back' });
+      if (this.enabled) this.emit('pause', NO_PAYLOAD);
+      else this.emit('nav', NAV_EVENTS.back);
       return;
     }
-    if (!this.enabled) {
-      const map: Record<string, InputEvents['nav']['dir']> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok' };
-      const dir = map[e.code];
-      if (dir) this.emit('nav', { dir });
-    }
+    if (this.enabled) return;
+    const dir = MENU_KEYS[e.code];
+    if (!dir) return;
+    if ((dir === 'left' || dir === 'right') && isSlider(e.target)) return;
+    // haut/bas déplacent le focus : ni défilement de la page ni changement de valeur d'un curseur
+    if (dir === 'up' || dir === 'down') e.preventDefault();
+    this.emit('nav', dir === 'ok' ? { dir, native: true } : NAV_EVENTS[dir]);
   };
 
   private readonly onKeyUp = (e: KeyboardEvent): void => {
@@ -107,32 +130,45 @@ export class Input extends Emitter<InputEvents> {
     this.pointers.clear();
   };
 
-  /** Interroge les manettes (à appeler à chaque image). Croix + boutons de façade = couloirs, gâchettes = fièvre. */
+  /**
+   * Interroge les manettes (à appeler à chaque image, sans allocation). Croix + boutons de façade =
+   * couloirs, gâchettes = fièvre, Start = pause ; dans les menus, mêmes boutons = navigation.
+   */
   pollGamepads(): void {
-    const pads = typeof navigator.getGamepads === 'function' ? navigator.getGamepads() : [];
-    const pad = pads.find((p) => p) ?? null;
+    if (typeof navigator.getGamepads !== 'function') return;
+    const pads = navigator.getGamepads();
+    let pad: Gamepad | null = null;
+    for (let i = 0; i < pads.length && !pad; i++) pad = pads[i] ?? null;
     if (!pad) return;
     const now = performance.now();
-    // indices du mappage standard
-    const laneButtons: Array<[number, Lane]> = [[14, 0], [13, 1], [12, 2], [15, 3], [2, 0], [0, 1], [3, 2], [1, 3]];
-    laneButtons.forEach(([bi, lane], k) => {
+    for (let k = 0; k < PAD_LANES.length; k++) {
+      const [bi, lane] = PAD_LANES[k] as readonly [number, Lane];
       const down = pad.buttons[bi]?.pressed ?? false;
       const was = this.padPrev[k] ?? false;
       if (down !== was) {
         if (this.enabled) this.emit(down ? 'press' : 'release', { lane, perf: now });
-        else if (down) this.emit('nav', { dir: (['left', 'down', 'up', 'right', 'back', 'ok', 'up', 'back'] as const)[k] as InputEvents['nav']['dir'] });
+        else if (down) this.emit('nav', NAV_EVENTS[PAD_NAV[k] as NavDir]);
       }
       this.padPrev[k] = down;
-    });
-    const trig = [4, 5, 6, 7, 9].map((i) => pad.buttons[i]?.pressed ?? false);
-    trig.forEach((down, k) => {
+    }
+    for (let k = 0; k < PAD_TRIGGERS.length; k++) {
+      const down = pad.buttons[PAD_TRIGGERS[k] as number]?.pressed ?? false;
       const was = this.padPrev[10 + k] ?? false;
       if (down && !was) {
-        if (k === 4) this.emit(this.enabled ? 'pause' : 'nav', this.enabled ? {} : { dir: 'ok' } as never);
-        else if (this.enabled) this.emit('fever', { perf: now });
+        if (k === PAD_TRIGGERS.length - 1) {
+          if (this.enabled) this.emit('pause', NO_PAYLOAD);
+          else this.emit('nav', NAV_EVENTS.ok);
+        } else if (this.enabled) this.emit('fever', { perf: now });
       }
       this.padPrev[10 + k] = down;
-    });
+    }
+  }
+
+  /** Au moins une manette branchée ? */
+  static hasGamepad(): boolean {
+    if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return false;
+    for (const p of navigator.getGamepads()) if (p) return true;
+    return false;
   }
 
   destroy(): void {

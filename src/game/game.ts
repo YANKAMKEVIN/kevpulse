@@ -1,6 +1,6 @@
 import { AudioEngine } from '../audio/engine';
 import { Assets, IMAGE_IDS } from '../render/assets';
-import { Input } from '../input/input';
+import { Input, type InputEvents } from '../input/input';
 import { SaveStore, MemoryStore, SAVE_KEY, type KeyValueStore } from '../save/storage';
 import { mergeSaves } from '../save/merge';
 import type { SaveData } from '../save/schema';
@@ -44,6 +44,7 @@ export class Game implements GameContext {
   private data: SaveData;
   private scene: FightScene | null = null;
   private current: HTMLElement | null = null;
+  private padRaf = 0;
 
   constructor(readonly canvas: HTMLCanvasElement, readonly ui: HTMLElement, readonly params: Params) {
     this.store = new SaveStore(browserStore(), CHAPTER_IDS);
@@ -51,10 +52,28 @@ export class Game implements GameContext {
     this.isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
     this.applySettings();
     this.go = this.makeRouter();
-    this.input.on('nav', ({ dir }) => this.navigate(dir));
+    this.input.on('nav', (e) => this.navigate(e));
     document.addEventListener('visibilitychange', this.onVisibility);
     window.addEventListener('storage', this.onStorage);
+    window.addEventListener('gamepadconnected', this.startPadLoop);
+    if (Input.hasGamepad()) this.startPadLoop();
   }
+
+  /**
+   * Manette dans les menus : le combat interroge la manette à chaque image, mais hors combat personne
+   * ne le faisait (menus inutilisables à la manette). Boucle lancée seulement quand une manette est
+   * branchée, arrêtée quand il n'y en a plus (aucun coût sur téléphone).
+   */
+  private readonly startPadLoop = (): void => {
+    if (!this.padRaf) this.padRaf = requestAnimationFrame(this.padFrame);
+  };
+
+  private readonly padFrame = (): void => {
+    if (!Input.hasGamepad()) { this.padRaf = 0; return; }
+    this.padRaf = requestAnimationFrame(this.padFrame);
+    // pendant un combat, c'est la boucle du combat qui interroge la manette
+    if (!this.scene) this.input.pollGamepads();
+  };
 
   private applySettings(): void {
     this.audio.musicVolume = this.data.settings.musicVolume;
@@ -112,6 +131,8 @@ export class Game implements GameContext {
     const old = this.current;
     this.current = screen;
     if (old) {
+      // le bouton qui vient de servir ne doit pas rester actif pendant la transition (double validation)
+      if (old.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
       old.classList.add('sort');
       window.setTimeout(() => old.remove(), 220);
     }
@@ -123,18 +144,19 @@ export class Game implements GameContext {
   }
 
   /** Navigation clavier/manette dans les menus. */
-  private navigate(dir: 'up' | 'down' | 'left' | 'right' | 'ok' | 'back'): void {
+  private navigate({ dir, native }: InputEvents['nav']): void {
     const scope = this.current?.querySelector('.voile') ?? this.current;
     if (!scope) return;
     if (dir === 'back') {
-      (scope.querySelector('[aria-label="Retour"]') as HTMLElement | null)?.click();
+      (scope.querySelector('[aria-label="Retour"], [data-retour]') as HTMLElement | null)?.click();
       return;
     }
     const items = [...scope.querySelectorAll<HTMLElement>('[data-nav]:not([disabled])')].filter((e) => e.offsetParent !== null);
     if (!items.length) return;
     const i = items.indexOf(document.activeElement as HTMLElement);
     if (dir === 'ok') {
-      if (i >= 0 && document.activeElement?.tagName !== 'BUTTON') (items[i] as HTMLElement).click();
+      // Entrée : le navigateur clique déjà le bouton ; Espace et manette : c'est à nous de le faire
+      if (i >= 0 && !(native && document.activeElement?.tagName === 'BUTTON')) (items[i] as HTMLElement).click();
       return;
     }
     const step = dir === 'down' || dir === 'right' ? 1 : -1;

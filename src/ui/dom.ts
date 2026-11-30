@@ -17,9 +17,10 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Attrs = 
 }
 
 /** Bouton biseauté de l'interface. */
-export function button(label: string | Node, onClick: () => void, opts: { primary?: boolean; small?: boolean; id?: string; key?: string } = {}): HTMLButtonElement {
+export function button(label: string | Node, onClick: () => void, opts: { primary?: boolean; small?: boolean; id?: string; key?: string; back?: boolean } = {}): HTMLButtonElement {
   const cls = ['btn', opts.primary ? 'primaire' : '', opts.small ? 'petit' : ''].filter(Boolean).join(' ');
-  return h('button', { class: cls, id: opts.id, 'data-nav': true, onclick: () => onClick() },
+  // back : bouton actionné par Échap / bouton B de la manette quand l'écran n'a pas de « Retour »
+  return h('button', { class: cls, id: opts.id, 'data-nav': true, 'data-retour': opts.back, onclick: () => onClick() },
     h('span', {}, label, opts.key ? h('span', { class: 'touche' }, opts.key) : null));
 }
 

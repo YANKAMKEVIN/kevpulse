@@ -288,7 +288,7 @@ export class FightScene {
     this.overlay = h('div', { class: 'voile', 'data-ecran': 'pause' },
       h('div', { class: 'panneau' },
         h('h2', {}, 'Pause'),
-        button('Reprendre', () => this.resume(), { primary: true, id: 'reprendre' }),
+        button('Reprendre', () => this.resume(), { primary: true, id: 'reprendre', back: true }),
         button('Recommencer', () => { this.dispose(); this.ctx.go.fight(this.chapter.id, this.mode, this.difficulty); }),
         button('Abandonner', () => { this.dispose(); if (this.mode === 'libre') this.ctx.go.freePlay(); else this.ctx.go.map(this.chapter.id); }),
       ));
