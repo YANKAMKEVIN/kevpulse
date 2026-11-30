@@ -1,0 +1,9 @@
+{
+  "$comment": "Kit mobile : source de l'icône et de l'écran de démarrage. appId et nom : capacitor.config.json.",
+  "icon": {
+    "background": "public/assets/img/key_art.webp",
+    "backgroundCrop": { "left": 170, "top": 90, "width": 620, "height": 620 },
+    "color": "#141032",
+    "glow": "#ffc94a"
+  }
+}

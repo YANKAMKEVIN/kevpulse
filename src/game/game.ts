@@ -19,6 +19,7 @@ import { dialogueScreen } from '../ui/screens/dialogue';
 import { resultsScreen } from '../ui/screens/results';
 import { settingsScreen, calibrationScreen } from '../ui/screens/settings';
 import { freePlayScreen, endingScreen, creditsScreen } from '../ui/screens/extras';
+import type { ActionRetour, EtatRetour } from '../native/retour';
 
 const audioUrl = (id: string): string => `assets/audio/${id}.mp3`;
 
@@ -273,6 +274,30 @@ export class Game implements GameContext {
    */
   private notifyRestoredSave(): void {
     if (this.store.lastSource === 'secours') toast('Sauvegarde restaurée depuis la copie de secours');
+  }
+
+  /** Écran affiché, pour le bouton retour de l'appli (src/native/retour.ts). */
+  etatRetour(): EtatRetour {
+    const scope = this.current?.querySelector('.voile') ?? this.current;
+    return {
+      ecran: this.current?.dataset.ecran ?? null,
+      combat: !!this.scene,
+      boutonRetour: !!scope?.querySelector('[aria-label="Retour"], [data-retour]'),
+    };
+  }
+
+  /** Bouton retour de l'appli : Échap (pause en combat, « Retour » dans un menu) ou écran titre. */
+  retour(a: Exclude<ActionRetour, 'quitter'>): void {
+    if (a === 'echap') this.input.escape();
+    else if (a === 'titre') this.go.title();
+  }
+
+  /** Appli en arrière-plan : combat en pause, son coupé (comme un onglet caché). */
+  veille(cachee: boolean): void {
+    if (cachee) {
+      this.scene?.pause();
+      this.audio.suspend();
+    } else if (!this.scene?.paused) this.audio.resume();
   }
 
   /** Accès de test (Playwright) en lecture seule. */

@@ -84,3 +84,21 @@ Paramètres d'URL utiles : `?auto=1` (le bot joue), `?vitesse=8` (horloge accél
 ## Crédits
 
 Univers, personnages, musique et code originaux. Polices Anton, Barlow et Barlow Condensed (SIL Open Font License).
+
+## Appli Android
+
+KEVPULSE existe aussi en appli Android (Capacitor) : plein écran, icône et écran de démarrage tirés de l'affiche du jeu (Kaïa et son poing-enceinte), polices, illustrations et musiques embarquées (aucune connexion nécessaire, pas de service worker dans l'appli). Le combat se joue téléphone à l'horizontale, comme dans le navigateur.
+
+- **Télécharger** : [kevpulse.apk](https://github.com/yankamkevin/kevpulse/releases/latest/download/kevpulse.apk) (dernière version publiée).
+- **Bouton retour** (`src/native/retour.ts`) : comme Échap. En combat, il met en pause puis reprend ; dans un menu, il actionne son bouton « Retour » ; un écran sans « Retour » (résultats, fin) ramène au titre ; depuis le titre, il quitte l'appli.
+- **Arrière-plan** : le combat se met en pause et le son se coupe.
+- **CI** (`.github/workflows/android.yml`) : construction de l'APK, puis parcours au doigt sur un émulateur Android (`e2e/android.mjs`, couloirs touchés au doigt en paysage) ; à chaque fusion sur `main`, l'APK est publié dans les Releases (`android-v<version>`).
+
+```bash
+npm run mobile:sync     # build + contrôle de dist/ + copie dans android/
+npm run mobile:icones   # icônes et écran de démarrage depuis public/assets/img/key_art.webp
+npm run mobile:apk      # APK signé (clé fournie par KEV_KEYSTORE)
+npm run mobile:test     # parcours au doigt sur un Android branché (adb)
+```
+
+Signature : `bash mobile/creer-cle.sh kevpulse` crée la clé et l'enregistre dans les secrets GitHub (jamais dans le dépôt).

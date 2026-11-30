@@ -1,0 +1,18 @@
+{
+  "appId": "dev.kevin.kevpulse",
+  "appName": "KEVPULSE",
+  "webDir": "dist",
+  "backgroundColor": "#141032",
+  "loggingBehavior": "debug",
+  "android": {
+    "backgroundColor": "#141032",
+    "allowMixedContent": false,
+    "captureInput": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "disable",
+      "hidden": true
+    }
+  }
+}
