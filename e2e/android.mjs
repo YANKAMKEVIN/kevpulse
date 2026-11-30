@@ -1,7 +1,7 @@
 /**
  * Parcours complet de l'appli Android de KEVPULSE sur un vrai Android (émulateur de la CI ou
  * téléphone branché en USB) : installation, démarrage au doigt, polices embarquées, pont natif,
- * réglages, combat libre en paysage (couloirs touchés au doigt), bouton retour (menus, pause,
+ * réglages, combat libre en paysage joué par le pilote du jeu (couloirs touchés au doigt), bouton retour (menus, pause,
  * reprise), arrière-plan (combat en pause), abandon, cadence d'images, puis sortie de l'appli.
  *
  * Lancer : npm run mobile:test -- [chemin/vers/app.apk]
@@ -64,6 +64,12 @@ try {
   // Réglages au doigt ; le retour ramène au titre (l'appli ne se ferme pas).
   await toucherVers(page, '#reglages', 'réglages au toucher', ecran, 'reglages');
   await retourVers(page, 'retour sur les réglages : titre', ecran, 'titre');
+
+  // Pour le combat, le jeu repart avec son pilote parfait (?auto=1, comme les parcours du navigateur) :
+  // sur l'émulateur lent, personne ne joue les notes et la partie serait perdue avant la fin des
+  // vérifications de pause et d'arrière-plan. Les touchers et le bouton retour restent réels.
+  await page.evaluate(() => location.replace('/?auto=1'));
+  await until(page, 'relance avec le pilote : écran titre', ecran, 60000, 'titre');
 
   // Combat libre, téléphone tourné à l'horizontale (le combat se joue en paysage).
   await toucherVers(page, '#libre', 'combat libre au toucher', ecran, 'libre');
