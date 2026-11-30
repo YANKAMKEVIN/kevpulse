@@ -14,6 +14,11 @@ export class Assets {
   private readonly images = new Map<string, HTMLImageElement>();
   private readonly scaled = new Map<string, HTMLCanvasElement>();
 
+  /** Nombre d'illustrations décodées (vérifié dans l'appli iOS : WebKit doit toutes les lire). */
+  get count(): number {
+    return this.images.size;
+  }
+
   async loadAll(ids: readonly string[], onProgress?: (k: number) => void): Promise<void> {
     let done = 0;
     await Promise.all(
