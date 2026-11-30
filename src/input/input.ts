@@ -99,11 +99,7 @@ export class Input extends Emitter<InputEvents> {
       else this.emit('nav', NAV_EVENTS.ok);
       return;
     }
-    if (e.code === 'Escape' || e.code === 'KeyP') {
-      if (this.enabled) this.emit('pause', NO_PAYLOAD);
-      else this.emit('nav', NAV_EVENTS.back);
-      return;
-    }
+    if (e.code === 'Escape' || e.code === 'KeyP') return this.escape();
     if (this.enabled) return;
     const dir = MENU_KEYS[e.code];
     if (!dir) return;
@@ -112,6 +108,12 @@ export class Input extends Emitter<InputEvents> {
     if (dir === 'up' || dir === 'down') e.preventDefault();
     this.emit('nav', dir === 'ok' ? { dir, native: true } : NAV_EVENTS[dir]);
   };
+
+  /** Échap (et bouton retour de l'appli) : pause en combat, « Retour » dans les menus. */
+  escape(): void {
+    if (this.enabled) this.emit('pause', NO_PAYLOAD);
+    else this.emit('nav', NAV_EVENTS.back);
+  }
 
   private readonly onKeyUp = (e: KeyboardEvent): void => {
     const lane = LANE_KEYS[e.code];

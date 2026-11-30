@@ -19,6 +19,8 @@ import { dialogueScreen } from '../ui/screens/dialogue';
 import { resultsScreen } from '../ui/screens/results';
 import { settingsScreen, calibrationScreen } from '../ui/screens/settings';
 import { freePlayScreen, endingScreen, creditsScreen } from '../ui/screens/extras';
+import type { ActionRetour, EtatRetour } from '../native/retour';
+import { swallowNextClick } from '../ui/swallowClick';
 
 const audioUrl = (id: string): string => `assets/audio/${id}.mp3`;
 
@@ -234,14 +236,20 @@ export class Game implements GameContext {
     this.show(screen);
     // Une touche pressée pendant le chargement compte : on enchaîne dès que tout est prêt.
     let pressed = false;
+    // Doigt (ou bouton de souris) encore appuyé : son clic arrivera au relâchement.
+    let held = false;
     let release: (() => void) | null = null;
-    const go = () => {
+    const go = (ev: Event) => {
       pressed = true;
+      if (ev.type === 'pointerdown') held = true;
       release?.();
     };
+    const up = () => (held = false);
     if (!this.params.auto) {
       window.addEventListener('pointerdown', go);
       window.addEventListener('keydown', go);
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
     }
     await Promise.all([
       document.fonts?.ready ?? Promise.resolve(),
@@ -256,6 +264,8 @@ export class Game implements GameContext {
     if (!pressed) await new Promise<void>((resolve) => (release = resolve));
     window.removeEventListener('pointerdown', go);
     window.removeEventListener('keydown', go);
+    window.removeEventListener('pointerup', up);
+    window.removeEventListener('pointercancel', up);
     if (!this.params.muet) {
       this.audio.unlock();
       const t0 = arrange(songById('club')).tempo.time(0);
@@ -263,6 +273,9 @@ export class Game implements GameContext {
         if (this.current?.dataset.ecran === 'titre' || this.current?.dataset.ecran === 'carte') this.ensureTitleMusic();
       }).catch(() => undefined);
     }
+    // Le toucher qui lance le jeu ne doit pas aussi cliquer le bouton du titre qui apparaît sous le doigt
+    // (un appui déjà relâché pendant le chargement n'a plus de clic à venir : rien à ignorer).
+    if (held) swallowNextClick();
     this.go.title();
     this.notifyRestoredSave();
   }
@@ -273,6 +286,30 @@ export class Game implements GameContext {
    */
   private notifyRestoredSave(): void {
     if (this.store.lastSource === 'secours') toast('Sauvegarde restaurée depuis la copie de secours');
+  }
+
+  /** Écran affiché, pour le bouton retour de l'appli (src/native/retour.ts). */
+  etatRetour(): EtatRetour {
+    const scope = this.current?.querySelector('.voile') ?? this.current;
+    return {
+      ecran: this.current?.dataset.ecran ?? null,
+      combat: !!this.scene,
+      boutonRetour: !!scope?.querySelector('[aria-label="Retour"], [data-retour]'),
+    };
+  }
+
+  /** Bouton retour de l'appli : Échap (pause en combat, « Retour » dans un menu) ou écran titre. */
+  retour(a: Exclude<ActionRetour, 'quitter'>): void {
+    if (a === 'echap') this.input.escape();
+    else if (a === 'titre') this.go.title();
+  }
+
+  /** Appli en arrière-plan : combat en pause, son coupé (comme un onglet caché). */
+  veille(cachee: boolean): void {
+    if (cachee) {
+      this.scene?.pause();
+      this.audio.suspend();
+    } else if (!this.scene?.paused) this.audio.resume();
   }
 
   /** Accès de test (Playwright) en lecture seule. */

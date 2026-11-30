@@ -375,3 +375,8 @@ input[type='range']:focus-visible::-webkit-slider-thumb { background: var(--gold
   .fin .contenu { padding: 3vh 6vw 4vh; }
   .fin .ligne-fin { font-size: 16px; }
 }
+
+/* Appli Android et iOS : rien sous l'encoche ni sous la barre d'accueil, pas de flou d'arrière-plan (coûteux sur les téléphones modestes). */
+.natif .ecran { padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+.natif .combat-ui .pause { right: calc(14px + env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+.natif .voile { backdrop-filter: none; background: rgba(12, 8, 30, 0.9); }
