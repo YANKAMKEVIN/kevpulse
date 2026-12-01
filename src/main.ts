@@ -4,6 +4,7 @@ import '@fontsource/barlow-condensed/700.css';
 import '@fontsource/barlow-condensed/800.css';
 import '@fontsource/barlow/600.css';
 import './ui/styles.css';
+import './ui/grille.css';
 import { Game } from './game/game';
 import { parseParams } from './game/params';
 import { initNatif, isNative } from './native/natif';

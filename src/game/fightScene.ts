@@ -14,6 +14,9 @@ import { chapterById, type Chapter } from '../story/chapters';
 import { h, button, svg, ICONS } from '../ui/dom';
 import type { Judgement } from '../fight/judge';
 import { PORTRAIT_QUERY } from '../ui/portrait';
+import { GuideOverlay } from '../ui/guideOverlay';
+import { guidedStart, guideLane, guideNow } from '../fight/guide';
+import { isGuidedTutorial } from '../story/onboarding';
 
 export interface FightOutcome {
   chapter: Chapter;
@@ -53,6 +56,10 @@ export class FightScene {
   private disposers: Array<() => void> = [];
   private overlay: HTMLElement | null = null;
   private feverBtn: HTMLButtonElement | null = null;
+  /** Main fantôme du premier geste (null une fois le premier coup réussi). */
+  private guide: GuideOverlay | null = null;
+  /** Combat lancé téléphone debout : il démarrera seul quand le téléphone sera tourné. */
+  private waitTurn = false;
   readonly root: HTMLElement;
 
   constructor(private readonly ctx: GameContext, private readonly chapter: Chapter, private readonly mode: 'histoire' | 'libre', private readonly difficulty: Difficulty) {
@@ -81,12 +88,13 @@ export class FightScene {
   }
 
   private buildDom(): HTMLElement {
-    const zone = h('div', { class: 'zone-tactile', 'aria-hidden': 'true' },
-      ...[0, 1, 2, 3].map((i) => h('div', { class: 'guide', style: `left:${i * 25}%` }, h('i'))));
+    const circles = [0, 1, 2, 3].map((i) => h('div', { class: 'guide', style: `left:${i * 25}%` }, h('i')));
+    const zone = h('div', { class: 'zone-tactile', 'aria-hidden': 'true' }, ...circles);
+    if (!this.ctx.save.guideDone) this.guide = new GuideOverlay(circles, this.ctx.isTouch);
     this.feverBtn = h('button', { class: 'btn-fievre', onclick: () => this.tryFever() }, 'FIÈVRE !');
     const pause = h('button', { class: 'btn-icone pause', 'aria-label': 'Pause', onclick: () => this.pause() }, svg(ICONS.pause));
     const rotate = h('div', { class: 'tourner' }, svg(ICONS.phone), 'Tourne ton téléphone pour combattre');
-    const root = h('div', { class: `combat-ui${this.ctx.isTouch ? ' tactile' : ''}`, 'data-ecran': 'combat' }, zone, this.feverBtn, pause, rotate);
+    const root = h('div', { class: `combat-ui${this.ctx.isTouch ? ' tactile' : ''}`, 'data-ecran': 'combat' }, zone, this.guide?.root ?? null, this.feverBtn, pause, rotate);
     this.ctx.input.bindTouch(zone);
     return root;
   }
@@ -100,6 +108,7 @@ export class FightScene {
         const sub = result === 'parfait' || result === 'rate' ? undefined : dt < 0 ? 'TÔT' : 'TARD';
         v.popup = { text: note.kind === 'guard' && result === 'parfait' ? 'CONTRE !' : label, color, born: time, ...(sub ? { sub } : {}) };
         v.lastJudgement = result;
+        if (result !== 'rate' && this.guide) this.guideDone();
         if (result === 'rate') {
           if (note.kind === 'guard' && !f.feverActiveAt(time)) {
             this.pose('touchee', time);
@@ -164,7 +173,11 @@ export class FightScene {
     // (avant, la musique et les notes continuaient derrière et le joueur encaissait sans rien voir).
     if (typeof matchMedia === 'function') {
       const portrait = matchMedia(PORTRAIT_QUERY);
-      const onTurn = () => { if (portrait.matches) this.pause(); };
+      const onTurn = () => {
+        if (portrait.matches) this.pause();
+        // lancé debout, rien n'a encore défilé : il démarre dès que le téléphone est tourné
+        else if (this.waitTurn) this.resume();
+      };
       portrait.addEventListener?.('change', onTurn);
       this.disposers.push(() => portrait.removeEventListener?.('change', onTurn));
     }
@@ -172,6 +185,13 @@ export class FightScene {
     window.addEventListener('resize', onResize);
     this.disposers.push(() => window.removeEventListener('resize', onResize));
     onResize();
+  }
+
+  /** Premier coup réussi : la main s'efface et ne reviendra plus (drapeau de la sauvegarde). */
+  private guideDone(): void {
+    this.guide?.finish();
+    this.guide = null;
+    this.ctx.update((s) => ({ ...s, guideDone: true }));
   }
 
   private pose(p: HeroPose, t: number): void {
@@ -207,14 +227,19 @@ export class FightScene {
     this.ctx.input.enabled = true;
     document.body.classList.add('en-combat');
     const useAudio = this.ctx.audio.available && !p.muet && p.vitesse === 1 && this.ctx.audio.has(this.chapter.id);
-    this.clock = useAudio ? this.ctx.audio.play(this.chapter.id, 0, this.ctx.save.settings.offsetMs) : null;
-    if (!this.clock) this.clock = new VirtualClock(0, p.vitesse);
-    this.view.banner = { text: this.view.boss.name.toUpperCase(), sub: this.view.boss.title, color: this.view.boss.color, born: 0.15 };
+    // La leçon guidée saute l'introduction musicale : la première note arrive en quelques secondes.
+    const guided = isGuidedTutorial(this.chapter.id, this.mode, this.ctx.save.guideDone);
+    const from = guidedStart(this.fight.chart.notes[0]?.time ?? 0, !guided);
+    this.clock = useAudio ? this.ctx.audio.play(this.chapter.id, from, this.ctx.save.settings.offsetMs) : null;
+    if (!this.clock) this.clock = new VirtualClock(from, p.vitesse);
+    this.view.banner = { text: this.view.boss.name.toUpperCase(), sub: this.view.boss.title, color: this.view.boss.color, born: from + 0.15 };
     this.lastFrame = performance.now();
     this.raf = requestAnimationFrame(this.frame);
     // Lancé onglet caché (chargement de la musique terminé en arrière-plan) ou téléphone debout :
     // le combat démarre en pause au lieu de défiler sans personne pour jouer.
-    if (document.hidden || (typeof matchMedia === 'function' && matchMedia(PORTRAIT_QUERY).matches)) this.pause();
+    const upright = typeof matchMedia === 'function' && matchMedia(PORTRAIT_QUERY).matches;
+    if (document.hidden || upright) this.pause();
+    this.waitTurn = upright && !document.hidden;
   }
 
   private readonly frame = (now: number): void => {
@@ -234,6 +259,7 @@ export class FightScene {
     v.t = t;
     v.shake = Math.max(0, v.shake - dt * 3);
     v.hint = this.hintAt(t);
+    if (this.guide) this.guide.update(guideLane(this.fight.notes, t, false), guideNow(this.fight.notes, t, false));
     const first = this.fight.chart.notes[0]?.time ?? this.song.tempo.time(0);
     this.renderer.render(v, first);
   };
@@ -309,6 +335,7 @@ export class FightScene {
   }
 
   resume(): void {
+    this.waitTurn = false;
     if (!this.clock?.paused) return;
     this.overlay?.remove();
     this.overlay = null;
