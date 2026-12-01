@@ -6,6 +6,8 @@ import { starsFor } from '../../fight/judge';
 import { recordResult } from '../../story/progress';
 import { CHAPTERS } from '../../story/chapters';
 import { CAST } from '../../story/cast';
+import { afterLines } from '../../story/onboarding';
+import { defeatLine, nextReward, performanceLine, winTitle } from '../../story/praise';
 
 /** Compte animé d'un nombre (respecte le mode « mouvements réduits »). */
 function countUp(el: HTMLElement, to: number, ms: number, instant: boolean): void {
@@ -35,7 +37,11 @@ export function resultsScreen(ctx: GameContext, o: FightOutcome): HTMLElement {
     ctx.sfx('uiOk');
     if (o.mode === 'libre') { ctx.go.freePlay(); return; }
     if (o.won && firstClear) {
-      ctx.go.dialogue(o.chapter.after, () => (isLast ? ctx.go.ending() : ctx.go.map()), o.chapter.background);
+      const { lines, tellsPrologue } = afterLines(o.chapter, ctx.save.seenIntro);
+      ctx.go.dialogue(lines, () => {
+        if (tellsPrologue) ctx.update((cur) => ({ ...cur, seenIntro: true }));
+        if (isLast) ctx.go.ending(); else ctx.go.map();
+      }, o.chapter.background);
     } else ctx.go.map(o.chapter.id);
   };
   const retry = () => { ctx.sfx('uiOk'); ctx.go.fight(o.chapter.id, o.mode, o.difficulty); };
@@ -44,29 +50,48 @@ export function resultsScreen(ctx: GameContext, o: FightOutcome): HTMLElement {
     ? `${boss.name} vaincu · ${o.difficulty}`
     : o.reason === 'ko' ? 'Kaïa a mis un genou à terre' : `${boss.name} tient encore debout`;
   const pct = (s.accuracy * 100).toFixed(1).replace('.', ',');
+  const nextCh = CHAPTERS[CHAPTERS.findIndex((c) => c.id === o.chapter.id) + 1];
+  const suite = nextReward({ won: o.won, rank: s.rank, accuracy: s.accuracy, nextDistrict: nextCh?.district ?? null, firstClear, mode: o.mode });
+  // Les éléments arrivent en file, toutes les 300 ms (--i), et ce qui attend le joueur vient en dernier.
+  // Les boutons, eux, sont là tout de suite : on relance en un toucher sans attendre la fin de la file.
+  let rankI = 0;
+  const file = <T extends HTMLElement>(el: T): T => { el.classList.add('en-file'); el.style.setProperty('--i', String(rankI++)); return el; };
+  const items: Array<HTMLElement | null> = o.won
+    ? [
+      file(h('h2', { class: 'verdict', 'data-testid': 'titre-verdict' }, winTitle(s))),
+      file(h('div', { class: 'sous' }, subtitle)),
+      file(stars(starsFor(s.rank))),
+      file(score),
+      newBest ? file(h('div', { class: 'nouveau-record' }, 'Nouveau record !')) : null,
+      file(h('p', { class: 'exploit', 'data-testid': 'exploit' }, performanceLine(s, boss.name))),
+      file(h('dl', { class: 'stats' },
+        h('dt', {}, 'Parfait'), h('dd', { class: 'parfait' }, String(s.parfait)),
+        h('dt', {}, 'Super'), h('dd', { class: 'super' }, String(s.super)),
+        h('dt', {}, 'Bien'), h('dd', { class: 'bien' }, String(s.bien)),
+        h('dt', {}, 'Raté'), h('dd', { class: 'rate' }, String(s.rate)),
+        h('dt', {}, 'Combo max'), h('dd', {}, String(s.maxCombo)),
+        h('dt', {}, 'Précision'), h('dd', {}, `${pct} %`))),
+      file(h('p', { class: 'suite-recompense', 'data-testid': 'suite' }, suite)),
+    ]
+    : [
+      file(h('h2', { class: 'verdict', 'data-testid': 'titre-verdict' }, 'Défaite')),
+      file(h('div', { class: 'sous' }, subtitle)),
+      file(h('p', { class: 'exploit pourquoi', 'data-testid': 'pourquoi' }, defeatLine(o.reason, boss.name))),
+      file(score),
+      file(h('p', { class: 'suite-recompense', 'data-testid': 'suite' }, suite)),
+    ];
   const el = h('section', { class: `ecran resultats ${o.won ? 'victoire' : 'defaite'}`, 'data-ecran': 'resultats', 'data-victoire': String(o.won) },
     h('div', { class: 'fond-image', style: `background-image:url(${imageUrl(o.chapter.background)})` }),
     o.won ? h('div', { class: `rang ${s.rank}`, 'aria-label': `Rang ${s.rank}` }, s.rank) : null,
     h('div', { class: 'contenu' },
       h('div', { class: 'gauche' },
-        h('h2', { class: 'verdict' }, o.won ? 'Victoire' : 'Défaite'),
-        h('div', { class: 'sous' }, subtitle),
-        o.won ? stars(starsFor(s.rank)) : null,
-        score,
-        newBest ? h('div', { class: 'nouveau-record' }, 'Nouveau record !') : null,
-        h('dl', { class: 'stats' },
-          h('dt', {}, 'Parfait'), h('dd', { class: 'parfait' }, String(s.parfait)),
-          h('dt', {}, 'Super'), h('dd', { class: 'super' }, String(s.super)),
-          h('dt', {}, 'Bien'), h('dd', { class: 'bien' }, String(s.bien)),
-          h('dt', {}, 'Raté'), h('dd', { class: 'rate' }, String(s.rate)),
-          h('dt', {}, 'Combo max'), h('dd', {}, String(s.maxCombo)),
-          h('dt', {}, 'Précision'), h('dd', {}, `${pct} %`)),
+        ...items,
         h('div', { class: 'actions' },
           button(o.won ? 'Continuer' : 'Réessayer', o.won ? proceed : retry, { primary: true, id: 'continuer' }),
           o.won ? button('Rejouer', retry, { id: 'rejouer' }) : button(o.mode === 'libre' ? 'Morceaux' : 'Carte', () => (o.mode === 'libre' ? ctx.go.freePlay() : ctx.go.map(o.chapter.id)), { id: 'carte' }))),
       h('div', { class: 'droite' },
         h('img', { src: imageUrl(o.won ? 'kaia_victoire' : 'kaia_touchee'), alt: '', onerror: (e: Event) => ((e.target as HTMLElement).style.display = 'none') }))));
-  queueMicrotask(() => (el.querySelector('#continuer') as HTMLElement | null)?.focus());
+  queueMicrotask(() => (el.querySelector('#continuer') as HTMLElement | null)?.focus({ preventScroll: true }));
   if (ctx.params.auto) window.setTimeout(() => (el.querySelector('#continuer') as HTMLElement | null)?.click(), ctx.params.instant ? 300 : 3000);
   return el;
 }
