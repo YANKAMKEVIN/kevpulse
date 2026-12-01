@@ -100,15 +100,15 @@ describe('synchronisation de la sauvegarde entre onglets', () => {
   });
 });
 
-describe('format de sauvegarde v3', () => {
+describe('format de sauvegarde v3 (puis v4)', () => {
   it('migre une sauvegarde v2 en ajoutant resetAt = 0, sans rien perdre', () => {
     const v2 = { version: 2, createdAt: 1, updatedAt: 2, cleared: ['boutique'], seenIntro: true, seenEnding: false, records: {}, settings: { offsetMs: 30 }, playSeconds: 12 };
     const s = sanitize(migrate(v2, SAVE_VERSION), SONGS);
-    expect(SAVE_VERSION).toBe(3);
-    expect(s).toMatchObject({ version: 3, resetAt: 0, cleared: ['boutique'], seenIntro: true, playSeconds: 12 });
+    expect(SAVE_VERSION).toBe(4);
+    expect(s).toMatchObject({ version: 4, resetAt: 0, guideDone: true, cleared: ['boutique'], seenIntro: true, playSeconds: 12 });
     expect(s.settings.offsetMs).toBe(30);
   });
-  it('une sauvegarde v2 enregistrée est relue et réécrite en v3', () => {
+  it('une sauvegarde v2 enregistrée est relue et réécrite au format courant (v4)', () => {
     const mem = new MemoryStore();
     const payload = JSON.stringify({ version: 2, createdAt: 1, updatedAt: 1, cleared: ['boutique', 'docks'], seenIntro: true, seenEnding: false, records: {}, settings: {}, playSeconds: 0 });
     mem.setItem(SAVE_KEY, JSON.stringify({ sum: checksum(payload), data: payload }));
@@ -117,7 +117,7 @@ describe('format de sauvegarde v3', () => {
     expect(store.lastSource).toBe('principale');
     expect(s.cleared).toEqual(['boutique', 'docks']);
     store.save(s);
-    expect(JSON.parse(JSON.parse(mem.getItem(SAVE_KEY) as string).data).version).toBe(3);
+    expect(JSON.parse(JSON.parse(mem.getItem(SAVE_KEY) as string).data).version).toBe(4);
   });
   it('resetAt invalide retombe à 0', () => {
     expect(sanitize({ resetAt: 'hier' }, SONGS).resetAt).toBe(0);

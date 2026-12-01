@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 export interface DebugState {
   ecran: string | null;
-  sauvegarde: { cleared: string[]; seenIntro: boolean; seenEnding: boolean; records: Record<string, Record<string, { stars: number; bestRank: string }>>; settings: Record<string, unknown> };
+  sauvegarde: { cleared: string[]; seenIntro: boolean; guideDone: boolean; seenEnding: boolean; records: Record<string, Record<string, { stars: number; bestRank: string }>>; settings: Record<string, unknown> };
   combat: {
     t: number; boss: number; joueur: number; combo: number; statut: string; notes: number;
     pause: boolean; touchees: number; ratees: number;
