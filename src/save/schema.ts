@@ -1,7 +1,7 @@
 import type { Difficulty } from '../chart/types';
 import type { Rank } from '../fight/judge';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export interface SongRecord {
   bestScore: number;
@@ -35,6 +35,8 @@ export interface SaveData {
   cleared: string[];
   seenIntro: boolean;
   seenEnding: boolean;
+  /** Premier geste guidé (main fantôme) déjà réussi : le guidage ne revient plus. */
+  guideDone: boolean;
   records: Record<string, Partial<Record<Difficulty, SongRecord>>>;
   settings: Settings;
   playSeconds: number;
@@ -60,6 +62,7 @@ export function defaultSave(now = Date.now()): SaveData {
     cleared: [],
     seenIntro: false,
     seenEnding: false,
+    guideDone: false,
     records: {},
     settings: { ...DEFAULT_SETTINGS },
     playSeconds: 0,
@@ -116,6 +119,7 @@ export function sanitize(raw: unknown, knownSongs: readonly string[]): SaveData 
     cleared,
     seenIntro: bool(raw.seenIntro, false),
     seenEnding: bool(raw.seenEnding, false),
+    guideDone: bool(raw.guideDone, false),
     records,
     settings,
     playSeconds: num(raw.playSeconds, 0, 1e9, 0),

@@ -46,6 +46,7 @@ export function mergeSaves(a: SaveData, b: SaveData): SaveData {
     cleared: [...new Set([...a.cleared, ...b.cleared])],
     seenIntro: a.seenIntro || b.seenIntro,
     seenEnding: a.seenEnding || b.seenEnding,
+    guideDone: a.guideDone || b.guideDone,
     records,
     settings: { ...newer.settings },
     playSeconds: Math.max(a.playSeconds, b.playSeconds),

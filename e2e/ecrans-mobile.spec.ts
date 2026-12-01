@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
-import { collectErrors, state, waitScreen } from './helpers';
+import { collectErrors, seedSave, state, waitScreen } from './helpers';
+
+/** Joueur qui a déjà gagné la leçon (en combat libre) sans voir le prologue : « Jouer » ouvre le prologue puis la carte. */
+const PROLOGUE_A_VOIR = { version: 3, createdAt: 1, updatedAt: 1, cleared: ['boutique'], seenIntro: false, seenEnding: false, records: {}, settings: {}, playSeconds: 0 };
 
 /**
  * Commandes et titres visibles qui sortent de l'écran sans pouvoir y être ramenés : un élément placé
@@ -31,6 +34,8 @@ for (const [nom, w, hh] of FORMATS) {
   test(`${nom} : chaque écran des menus tient dans l'écran`, async ({ page }) => {
     const errors = collectErrors(page);
     await page.setViewportSize({ width: w, height: hh });
+    // nouveau joueur : la leçon se lance sans dialogue ni carte ; on part d'un joueur qui doit encore voir le prologue
+    await seedSave(page, PROLOGUE_A_VOIR);
     await page.goto('/?muet=1&instant=1');
     await page.tap('body');
     await waitScreen(page, 'titre');

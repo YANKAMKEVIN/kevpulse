@@ -36,7 +36,7 @@ test('deux onglets ouverts : aucun n\'écrase la progression de l\'autre, l\'eff
   await page.click('#reglages');
   await page.locator('[aria-label="Contraste élevé"]').click();
   let disk = await diskSave(page);
-  expect(disk?.version).toBe(3);
+  expect(disk?.version).toBe(4); // format v4 : drapeau du premier geste guidé
   expect(disk?.cleared).toEqual(['boutique']);
   expect(disk?.settings.highContrast).toBe(true);
   expect(disk?.records.boutique).toBeTruthy();

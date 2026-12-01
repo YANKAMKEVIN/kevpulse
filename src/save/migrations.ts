@@ -2,6 +2,8 @@
  * Migrations de sauvegarde : chaque entrée transforme la version N en N+1.
  * v1 (prototype) : { v: 1, progress: number, best: { [songId]: number }, volume: number }
  * v2 → v3 : ajout de `resetAt` (date du dernier effacement de la progression, 0 si jamais).
+ * v3 → v4 : ajout de `guideDone` (premier geste guidé réussi) : vrai pour qui a déjà terminé un combat
+ * ou enregistré un résultat, pour ne pas montrer la main fantôme à un joueur qui sait déjà jouer.
  */
 type Raw = Record<string, unknown>;
 
@@ -28,6 +30,11 @@ export const MIGRATIONS: Record<number, (old: Raw) => Raw> = {
     };
   },
   2: (old) => ({ ...old, version: 3, resetAt: 0 }),
+  3: (old) => {
+    const cleared = Array.isArray(old.cleared) && old.cleared.length > 0;
+    const played = typeof old.records === 'object' && old.records !== null && Object.keys(old.records).length > 0;
+    return { ...old, version: 4, guideDone: cleared || played };
+  },
 };
 
 /** Lit la version d'un objet brut (champ `version`, ou `v` pour le prototype). */
