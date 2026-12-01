@@ -124,10 +124,24 @@ button { font: inherit; color: inherit; }
 @keyframes ecg { to { stroke-dashoffset: -900; } }
 
 /* ---------- titre ---------- */
-.titre .contenu { justify-content: center; padding: 6vh 7vw; }
-.titre .menu { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-top: 4vh; }
-.titre .menu .btn { min-width: 300px; justify-content: flex-start; }
-.titre .bas { position: absolute; right: 24px; bottom: 18px; z-index: 2; font-family: var(--ui); font-size: 14px; opacity: 0.6; letter-spacing: 0.1em; }
+/* Accueil : logo en haut, un seul gros bouton sous le pouce (centre à 75,5 % de la hauteur), le reste discret dessous. */
+.titre .contenu { justify-content: flex-start; padding: 9vh 7vw 0; }
+.titre .menu { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.titre .menu > * { pointer-events: auto; }
+.titre .principal { position: absolute; left: 7vw; top: 75.5%; transform: translateY(-50%); }
+.titre .principal .btn { min-width: 320px; min-height: 64px; font-size: 27px; padding: 0 40px; }
+.titre .secondaires { position: absolute; left: 7vw; top: calc(75.5% + 46px); display: flex; gap: 8px; flex-wrap: wrap; }
+.btn.discret { --c: rgba(255,247,236,0.55); font-size: 16px; padding: 0 14px; }
+.btn.discret::before { background: rgba(20,16,50,0.82); border-color: rgba(255,247,236,0.28); }
+.btn.discret::after { width: 3px; }
+.titre .bas { position: absolute; right: 24px; bottom: 18px; z-index: 2; font-family: var(--ui); font-size: 14px; color: rgba(255,247,236,0.85); letter-spacing: 0.1em; text-shadow: 0 1px 4px var(--ink); }
+@media (orientation: portrait) {
+  .titre .contenu { align-items: center; text-align: center; padding: 10vh 6vw 0; }
+  .titre .principal { left: 50%; transform: translate(-50%, -50%); }
+  .titre .principal .btn { min-width: min(320px, 84vw); }
+  .titre .secondaires { left: 0; right: 0; justify-content: center; }
+  .titre .bas { left: 0; right: 0; text-align: center; }
+}
 .titre .fond-image { animation: respire 9s ease-in-out infinite alternate; }
 @keyframes respire { from { transform: scale(1); } to { transform: scale(1.05) translateX(-1%); } }
 .titre .fond-image::after { background: radial-gradient(circle at 1px 1px, rgba(255,255,255,0.05) 1px, transparent 1.5px) 0 0 / 6px 6px, linear-gradient(90deg, rgba(20,16,50,0.92) 0%, rgba(20,16,50,0.55) 45%, rgba(20,16,50,0.05) 75%); }
@@ -343,8 +357,9 @@ input[type='range']:focus-visible::-webkit-slider-thumb { background: var(--gold
   .entete .selecteur { max-width: 100%; }
 }
 @media (max-height: 480px) {
-  .titre .menu .btn { min-height: 44px; font-size: 18px; min-width: 240px; }
-  .titre .menu { gap: 8px; margin-top: 2vh; }
+  .titre .principal .btn { min-height: 56px; min-width: 260px; font-size: 24px; }
+  .titre .secondaires { top: calc(75.5% + 38px); }
+  .titre .bas { top: 12px; bottom: auto; }
   .titre .contenu { padding: 3vh 6vw; }
   .titre .logo { font-size: 21vh; }
   .titre .ecg { height: 30px; margin-top: 2px; }

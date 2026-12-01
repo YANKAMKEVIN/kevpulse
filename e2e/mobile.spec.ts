@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { collectErrors, setHidden, state, waitScreen } from './helpers';
+import { collectErrors, seedSave, setHidden, state, waitScreen } from './helpers';
+
+/** Joueur qui a déjà gagné la leçon (en combat libre) sans voir le prologue : « Jouer » ouvre le prologue puis la carte. */
+const PROLOGUE_A_VOIR = { version: 3, createdAt: 1, updatedAt: 1, cleared: ['boutique'], seenIntro: false, seenEnding: false, records: {}, settings: {}, playSeconds: 0 };
 
 test('sur téléphone : zones tactiles, bouton pause et combat jouable au doigt', async ({ page }) => {
   const errors = collectErrors(page);
@@ -53,6 +56,9 @@ test('sur téléphone : des tapes en rythme touchent les notes', async ({ page }
 });
 
 test('sur téléphone : toute commande des menus offre au moins 44 px au doigt', async ({ page }) => {
+  // Un nouveau joueur passe du titre à la leçon sans dialogue ni carte : on part donc d'un joueur
+  // qui a encore le prologue à voir pour mesurer aussi le dialogue et la carte.
+  await seedSave(page, PROLOGUE_A_VOIR);
   await page.goto('/?muet=1&instant=1');
   await page.tap('body');
   await waitScreen(page, 'titre');

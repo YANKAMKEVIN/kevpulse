@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { collectErrors, seedSave, state, waitScreen } from './helpers';
 
+const PROLOGUE_A_VOIR = { version: 3, createdAt: 1, updatedAt: 1, cleared: ['boutique'], seenIntro: false, seenEnding: false, records: {}, settings: {}, playSeconds: 0 };
 const SEEN = { version: 3, createdAt: 1, updatedAt: 1, cleared: [], seenIntro: true, seenEnding: false, records: {}, settings: {}, playSeconds: 0 };
 
 async function toTitle(page: Page, query = '?muet=1&instant=1'): Promise<void> {
@@ -17,6 +18,8 @@ const live = (page: Page, sel: string) => page.locator(`.ecran:not(.sort) ${sel}
 
 test('dialogue au clavier : Entrée et Espace affichent la réplique suivante (au lieu de sauter la scène), Échap passe', async ({ page }) => {
   const errors = collectErrors(page);
+  // un nouveau joueur part droit à la leçon : le prologue s'ouvre pour qui ne l'a pas encore vu
+  await seedSave(page, PROLOGUE_A_VOIR);
   await toTitle(page);
   await page.keyboard.press('Enter');
   await waitScreen(page, 'dialogue');
