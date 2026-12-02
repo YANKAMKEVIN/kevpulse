@@ -42,7 +42,7 @@ test('grille : un gros bouton sous le pouce, un toucher avant de jouer, premier 
   await page.setViewportSize({ width: 412, height: 915 }); // téléphone tenu debout
   const t0 = Date.now();
   await page.goto('/?muet=1');
-  await expect(page.locator('.appel')).toHaveText(/Touchez/, { timeout: 30_000 });
+  await expect(page.locator('.appel')).toHaveText(/Touche/, { timeout: 30_000 });
   await page.tap('body');
   await waitScreen(page, 'titre');
   await settled(page);

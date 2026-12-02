@@ -89,7 +89,7 @@ test('sur téléphone : toute commande des menus offre au moins 44 px au doigt',
 test("sur téléphone : le toucher qui lance le jeu n'actionne pas le bouton du titre placé dessous", async ({ page }) => {
   await page.setViewportSize({ width: 412, height: 915 }); // téléphone tenu droit : « Nouvelle partie » est au centre
   await page.goto('/?muet=1&instant=1');
-  await expect(page.locator('.appel')).toHaveText(/Touchez/, { timeout: 60_000 });
+  await expect(page.locator('.appel')).toHaveText(/Touche/, { timeout: 60_000 });
   const vp = page.viewportSize()!;
   await page.touchscreen.tap(vp.width / 2, vp.height / 2);
   await waitScreen(page, 'titre');

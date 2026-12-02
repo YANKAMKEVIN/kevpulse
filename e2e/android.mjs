@@ -39,9 +39,9 @@ let error = null;
 try {
   const t0 = Date.now();
   const page = await launch(APK);
-  await until(page, 'le jeu a chargé', () => /Touchez/.test(document.querySelector('.appel')?.textContent ?? ''), 120000);
+  await until(page, 'le jeu a chargé', () => /Touche/.test(document.querySelector('.appel')?.textContent ?? ''), 120000);
   check(true, `appli ouverte et illustrations chargées en ${((Date.now() - t0) / 1000).toFixed(1)} s`);
-  // « Touchez pour commencer » : un toucher au milieu de l'écran (déverrouille aussi le son).
+  // « Touche l’écran pour commencer » : un toucher au milieu de l'écran (déverrouille aussi le son).
   for (let essai = 1; essai <= 3 && !(await page.evaluate(() => window.__kevpulse().ecran === 'titre')); essai++) {
     const p = await screenPoint(page, await page.evaluate(() => innerWidth / 2), await page.evaluate(() => innerHeight / 2));
     await sh(`input tap ${p.x} ${p.y}`);
