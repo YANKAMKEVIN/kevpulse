@@ -35,7 +35,7 @@ export const CHAPTERS: readonly Chapter[] = [
       { who: 'mama', text: 'Les notes OR sont tes coups : frappe-les quand elles touchent la ligne.' },
       { who: 'mama', text: "Les notes ROSES sont les attaques de l'adversaire : pare-les dans le bon couloir, sinon ça pique." },
       { who: 'mama', text: "Une parade PARFAITE déclenche un contre. Et quand ta jauge de FIÈVRE est pleine, appuie sur Espace : dégâts doublés, et plus rien ne t'atteint." },
-      { who: 'bobine', text: 'BZZT. MODE. ENTRAÎNEMENT. ACTIVÉ. Soyez gentille avec mes ressorts.' },
+      { who: 'bobine', text: 'BZZT. MODE. ENTRAÎNEMENT. ACTIVÉ. Sois gentille avec mes ressorts.' },
     ],
     after: [
       { who: 'mama', text: "Pas mal du tout ! Tu as le groove dans les poings, comme ta mère." },
@@ -65,8 +65,8 @@ export const CHAPTERS: readonly Chapter[] = [
     id: 'opera', number: 2, district: "Le Toit de l'Opéra", boss: 'pizzicato', background: 'fond_opera', map: { x: 24, y: 24 },
     before: [
       { who: 'pizzicato', text: 'Une bagarreuse de rue sur MON toit ? Quel manque absolu de tempo.' },
-      { who: 'kaia', text: "J'ai entendu dire que vous croisiez le fer en rythme. Ça tombe bien." },
-      { who: 'pizzicato', text: 'En garde, petite. Chaque corde que je pince est une lame. Suivez la partition... si vous savez lire.' },
+      { who: 'kaia', text: "J'ai entendu dire que tu croisais le fer en rythme. Ça tombe bien." },
+      { who: 'pizzicato', text: 'En garde, petite. Chaque corde que je pince est une lame. Suis la partition... si tu sais lire.' },
     ],
     after: [
       { who: 'pizzicato', text: 'Touchée. Avec swing, qui plus est. Je retire le mot « absolu ».' },

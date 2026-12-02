@@ -263,7 +263,7 @@ export class Game implements GameContext {
       this.notifyRestoredSave();
       return;
     }
-    call.textContent = this.isTouch ? 'Touchez pour commencer' : 'Appuyez sur une touche';
+    call.textContent = this.isTouch ? 'Touche l’écran pour commencer' : 'Appuie sur une touche';
     if (!pressed) await new Promise<void>((resolve) => (release = resolve));
     window.removeEventListener('pointerdown', go);
     window.removeEventListener('keydown', go);
