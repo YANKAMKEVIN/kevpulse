@@ -1,9 +1,13 @@
 {
-  "$comment": "Kit mobile : source de l'icône et de l'écran de démarrage. appId et nom : capacitor.config.json.",
+  "$comment": "Kit mobile : source de l'icône = le logo choisi pour la vitrine (mobile/icone-vitrine.webp), en pleine icône. appId et nom : capacitor.config.json.",
   "icon": {
-    "background": "public/assets/img/key_art.webp",
-    "backgroundCrop": { "left": 170, "top": 90, "width": 620, "height": 620 },
-    "color": "#141032",
-    "glow": "#ffc94a"
+    "background": "mobile/icone-vitrine.webp",
+    "backgroundCrop": {
+      "left": 0,
+      "top": 0,
+      "width": 1024,
+      "height": 1024
+    },
+    "color": "#141032"
   }
 }
